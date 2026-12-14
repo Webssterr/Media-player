@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f19" />
+  <meta name="theme-color" content="#070b14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Aura Glass" />
@@ -12,6 +12,7 @@
     :root {
       --bg: #070b14;
       --surface: rgba(255, 255, 255, 0.08);
+      --surface-strong: rgba(13, 19, 34, 0.86);
       --surface-hover: rgba(255, 255, 255, 0.14);
       --border: rgba(255, 255, 255, 0.16);
       --text: #f5f7ff;
@@ -20,6 +21,8 @@
       --accent-2: #9b7bff;
       --ok: #38d996;
       --radius: 22px;
+      --header-h: calc(env(safe-area-inset-top) + 60px);
+      --tabbar-h: calc(env(safe-area-inset-bottom) + 62px);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,28 +30,43 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       background:
         radial-gradient(circle at 15% 10%, rgba(106, 166, 255, 0.24), transparent 45%),
         radial-gradient(circle at 85% 20%, rgba(155, 123, 255, 0.22), transparent 45%),
         var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
     }
 
-    .app {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 92px);
-    }
-
+    /* Фиксированная верхняя панель */
     .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      z-index: 30;
+      padding: env(safe-area-inset-top) 16px 0;
+      background: var(--surface-strong);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 720px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
     }
 
     .brand {
@@ -60,11 +78,29 @@
     }
 
     .brand-dot {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       box-shadow: 0 0 14px var(--accent);
+    }
+
+    /* Внутренняя зона прокрутки — панели не елозят */
+    .scroll-area {
+      position: fixed;
+      top: var(--header-h);
+      bottom: var(--tabbar-h);
+      left: 0;
+      right: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding: 14px 16px 24px;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
     }
 
     .glass {
@@ -107,7 +143,7 @@
     .view.active { display: block; }
 
     .player-card {
-      padding: 18px;
+      padding: 16px;
       margin-bottom: 14px;
     }
 
@@ -115,7 +151,7 @@
       width: 100%;
       aspect-ratio: 16 / 9;
       border-radius: 16px;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.52);
       border: 1px solid rgba(255, 255, 255, 0.08);
       overflow: hidden;
       position: relative;
@@ -125,7 +161,22 @@
       margin-bottom: 14px;
     }
 
-    video, audio { width: 100%; height: 100%; object-fit: contain; }
+    /* Полноэкранный режим внутри приложения (если системный недоступен или для аудио) */
+    .stage.pseudo-fs {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: none;
+      background: #04070d;
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    video { width: 100%; height: 100%; object-fit: contain; }
     video.hidden-media { display: none; }
 
     .cover-placeholder {
@@ -134,11 +185,38 @@
       color: var(--muted);
     }
 
+    .stage-fs-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 6;
+      background: rgba(10, 15, 28, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .stage.pseudo-fs .stage-fs-btn {
+      top: calc(env(safe-area-inset-top) + 14px);
+      right: 16px;
+      width: 42px;
+      height: 42px;
+    }
+
     .skip-btn {
       position: absolute;
       right: 12px;
       bottom: 12px;
-      z-index: 5;
+      z-index: 6;
       background: rgba(10, 15, 28, 0.85);
       border: 1px solid rgba(106, 166, 255, 0.5);
       color: #fff;
@@ -178,10 +256,10 @@
     }
 
     .play-main {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
-      font-size: 20px;
+      font-size: 19px;
     }
 
     .section { padding: 16px; margin-bottom: 14px; }
@@ -234,18 +312,21 @@
       font-size: 14px;
     }
 
+    /* Фиксированная нижняя панель */
     .tabbar {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 20;
-      padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
-      background: rgba(10, 15, 28, 0.88);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      height: var(--tabbar-h);
+      z-index: 30;
+      padding: 8px 16px env(safe-area-inset-bottom);
+      background: var(--surface-strong);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
       border-top: 1px solid var(--border);
       display: flex;
+      align-items: center;
       justify-content: center;
     }
 
@@ -262,7 +343,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 8px 6px;
+      padding: 9px 6px;
       border-radius: 12px;
       font-size: 12px;
       font-weight: 600;
@@ -270,7 +351,7 @@
     }
 
     .tab-btn.active {
-      background: rgba(106, 166, 255, 0.18);
+      background: rgba(106, 166, 255, 0.2);
       color: var(--text);
     }
 
@@ -278,7 +359,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 60;
       background: rgba(0, 0, 0, 0.68);
       backdrop-filter: blur(8px);
       align-items: center;
@@ -299,8 +380,9 @@
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
+  <!-- Фиксированная шапка -->
+  <header class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
         <span class="brand-dot"></span>
         <span>Aura Glass</span>
@@ -311,126 +393,133 @@
         <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" multiple hidden />
       </div>
     </div>
+  </header>
 
-    <!-- Вкладка 1: Плеер -->
-    <section class="view active" id="view-player">
-      <div class="player-card glass">
-        <div class="stage">
-          <video id="videoEl" class="hidden-media" playsinline webkit-playsinline preload="metadata"></video>
-          <div class="cover-placeholder" id="coverBox">
-            <div style="font-size:32px; margin-bottom:6px;">♪</div>
-            <div id="coverHint">Выберите файл из медиатеки или добавьте свой</div>
+  <!-- Прокручиваемая область контента -->
+  <main class="scroll-area" id="scrollArea">
+    <div class="app">
+      <!-- Вкладка 1: Плеер -->
+      <section class="view active" id="view-player">
+        <div class="player-card glass">
+          <div class="stage" id="playerStage">
+            <button class="stage-fs-btn" id="stageFsBtn" type="button" title="На весь экран" aria-label="На весь экран">⛶</button>
+            <video id="videoEl" class="hidden-media" playsinline webkit-playsinline preload="metadata"></video>
+            <div class="cover-placeholder" id="coverBox">
+              <div style="font-size:32px; margin-bottom:6px;">♪</div>
+              <div id="coverHint">Выберите файл из медиатеки или добавьте свой</div>
+            </div>
+            <button class="skip-btn" id="skipIntroBtn" type="button" style="display:none;">Пропустить заставку ⏭</button>
           </div>
-          <button class="skip-btn" id="skipIntroBtn" type="button" style="display:none;">Пропустить заставку ⏭</button>
-        </div>
 
-        <h1 class="now-title" id="nowTitle">Ничего не выбрано</h1>
-        <p class="now-sub" id="nowSub">Офлайн IndexedDB + ссылки и потоки</p>
+          <h1 class="now-title" id="nowTitle">Ничего не выбрано</h1>
+          <p class="now-sub" id="nowSub">Офлайн IndexedDB + ссылки и потоки</p>
 
-        <div class="seek-row">
-          <span id="curTime">00:00</span>
-          <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" />
-          <span id="durTime">00:00</span>
-        </div>
-
-        <div class="controls">
-          <button class="btn" id="prevBtn" type="button">⏮</button>
-          <button class="btn btn-primary play-main" id="playPauseBtn" type="button">▶</button>
-          <button class="btn" id="nextBtn" type="button">⏭</button>
-          <button class="btn btn-sm" id="autoSkipQuickBtn" type="button">Авто-скип: ВЫКЛ</button>
-        </div>
-        <div class="status-note" id="statusNote"></div>
-      </div>
-
-      <div class="section glass">
-        <div class="section-title">Медиатека</div>
-        <div class="list" id="libraryList"></div>
-      </div>
-    </section>
-
-    <!-- Вкладка 2: Очередь -->
-    <section class="view" id="view-queue">
-      <div class="section glass">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <h2 class="section-title" style="margin:0;">Очередь воспроизведения</h2>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm" id="fillQueueBtn" type="button">Из библиотеки</button>
-            <button class="btn btn-sm" id="clearQueueBtn" type="button">Очистить</button>
+          <div class="seek-row">
+            <span id="curTime">00:00</span>
+            <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" />
+            <span id="durTime">00:00</span>
           </div>
-        </div>
-        <div class="field">
-          <label for="crossfadeRange">Плавный переход / буфер между треками: <span id="crossfadeVal">2</span> сек</label>
-          <input type="range" id="crossfadeRange" min="0" max="5" step="1" value="2" />
-        </div>
-        <div class="list" id="queueList"></div>
-      </div>
-    </section>
 
-    <!-- Вкладка 3: Пропуск заставок -->
-    <section class="view" id="view-skip">
-      <div class="section glass">
-        <h2 class="section-title">Пропуск заставок и титров</h2>
-        <div class="toggle-row">
-          <span>Автоматически пропускать заставку</span>
-          <input type="checkbox" id="autoSkipEnabled" />
-        </div>
-        <div class="toggle-row">
-          <span>Автопереход на следующий файл перед титрами</span>
-          <input type="checkbox" id="autoNextOutroEnabled" />
+          <div class="controls">
+            <button class="btn" id="prevBtn" type="button">⏮</button>
+            <button class="btn btn-primary play-main" id="playPauseBtn" type="button">▶</button>
+            <button class="btn" id="nextBtn" type="button">⏭</button>
+            <button class="btn btn-sm" id="fullscreenCtrlBtn" type="button">⛶ Экран</button>
+            <button class="btn btn-sm" id="autoSkipQuickBtn" type="button">Авто-скип: ВЫКЛ</button>
+          </div>
+          <div class="status-note" id="statusNote"></div>
         </div>
 
-        <div class="grid-2" style="margin-top:10px;">
-          <div class="field">
-            <label for="introStartSec">Начало заставки (сек)</label>
-            <input type="number" id="introStartSec" min="0" value="0" />
+        <div class="section glass">
+          <div class="section-title">Медиатека</div>
+          <div class="list" id="libraryList"></div>
+        </div>
+      </section>
+
+      <!-- Вкладка 2: Очередь -->
+      <section class="view" id="view-queue">
+        <div class="section glass">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+            <h2 class="section-title" style="margin:0;">Очередь воспроизведения</h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="fillQueueBtn" type="button">Из библиотеки</button>
+              <button class="btn btn-sm" id="clearQueueBtn" type="button">Очистить</button>
+            </div>
           </div>
           <div class="field">
-            <label for="introEndSec">Конец заставки / прыжок к (сек)</label>
-            <input type="number" id="introEndSec" min="0" value="85" />
+            <label for="crossfadeRange">Плавный переход / буфер между треками: <span id="crossfadeVal">2</span> сек</label>
+            <input type="range" id="crossfadeRange" min="0" max="5" step="1" value="2" />
+          </div>
+          <div class="list" id="queueList"></div>
+        </div>
+      </section>
+
+      <!-- Вкладка 3: Пропуск заставок -->
+      <section class="view" id="view-skip">
+        <div class="section glass">
+          <h2 class="section-title">Пропуск заставок и титров</h2>
+          <div class="toggle-row">
+            <span>Автоматически пропускать заставку</span>
+            <input type="checkbox" id="autoSkipEnabled" />
+          </div>
+          <div class="toggle-row">
+            <span>Автопереход на следующий файл перед титрами</span>
+            <input type="checkbox" id="autoNextOutroEnabled" />
+          </div>
+
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label for="introStartSec">Начало заставки (сек)</label>
+              <input type="number" id="introStartSec" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="introEndSec">Конец заставки / прыжок к (сек)</label>
+              <input type="number" id="introEndSec" min="0" value="85" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="outroLeadSec">Переключать за сколько сек до конца</label>
+            <input type="number" id="outroLeadSec" min="0" value="0" />
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="markStartBtn" type="button">Старт = текущее время</button>
+            <button class="btn btn-sm" id="markEndBtn" type="button">Конец = текущее время</button>
+            <button class="btn btn-primary btn-sm" id="saveSkipBtn" type="button">Сохранить правила</button>
           </div>
         </div>
+      </section>
 
-        <div class="field">
-          <label for="outroLeadSec">Переключать за сколько сек до конца</label>
-          <input type="number" id="outroLeadSec" min="0" value="0" />
+      <!-- Вкладка 4: Настройки -->
+      <section class="view" id="view-settings">
+        <div class="section glass">
+          <h2 class="section-title">Воспроизведение и память</h2>
+          <div class="field">
+            <label for="speedSelect">Скорость воспроизведения</label>
+            <select id="speedSelect">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x (Обычная)</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <span>Запоминать позицию файла</span>
+            <input type="checkbox" id="rememberPosCheck" checked />
+          </div>
+          <div class="toggle-row">
+            <span>Непрерывное воспроизведение очереди</span>
+            <input type="checkbox" id="continuousCheck" checked />
+          </div>
+          <p class="now-sub" style="margin-top:10px;">
+            Локальные файлы сохраняются в IndexedDB браузера. На iPhone добавь сайт на экран «Домой» через меню «Поделиться» в Safari.
+          </p>
         </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-sm" id="markStartBtn" type="button">Старт = текущее время</button>
-          <button class="btn btn-sm" id="markEndBtn" type="button">Конец = текущее время</button>
-          <button class="btn btn-primary btn-sm" id="saveSkipBtn" type="button">Сохранить правила</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Вкладка 4: Настройки -->
-    <section class="view" id="view-settings">
-      <div class="section glass">
-        <h2 class="section-title">Воспроизведение и память</h2>
-        <div class="field">
-          <label for="speedSelect">Скорость воспроизведения</label>
-          <select id="speedSelect">
-            <option value="0.75">0.75x</option>
-            <option value="1" selected>1.0x (Обычная)</option>
-            <option value="1.25">1.25x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2.0x</option>
-          </select>
-        </div>
-        <div class="toggle-row">
-          <span>Запоминать позицию файла</span>
-          <input type="checkbox" id="rememberPosCheck" checked />
-        </div>
-        <div class="toggle-row">
-          <span>Непрерывное воспроизведение очереди</span>
-          <input type="checkbox" id="continuousCheck" checked />
-        </div>
-        <p class="now-sub" style="margin-top:10px;">
-          Локальные файлы сохраняются в IndexedDB браузера. На iPhone добавь сайт на экран «Домой» через меню «Поделиться» в Safari.
-        </p>
-      </div>
-    </section>
-  </div>
+      </section>
+    </div>
+  </main>
 
   <!-- Модальное окно добавления по ссылке -->
   <div class="modal-backdrop" id="urlModal">
@@ -459,7 +548,7 @@
     </div>
   </div>
 
-  <!-- Нижняя панель навигации -->
+  <!-- Фиксированная нижняя панель навигации -->
   <nav class="tabbar">
     <div class="tabbar-inner">
       <button class="tab-btn active" data-view="player" type="button">Плеер</button>
@@ -527,9 +616,7 @@
           if (parsed.positions) state.positions = parsed.positions;
           if (parsed.skip) state.skip = Object.assign({}, state.skip, parsed.skip);
           if (parsed.settings) state.settings = Object.assign({}, state.settings, parsed.settings);
-        } catch (e) {
-          // Игнорируем ошибки приватного режима / хранилища
-        }
+        } catch (e) {}
       }
 
       function saveMeta() {
@@ -618,6 +705,45 @@
         document.querySelectorAll(".tab-btn").forEach((b) => {
           b.classList.toggle("active", b.dataset.view === name);
         });
+        const sc = document.getElementById("scrollArea");
+        if (sc) sc.scrollTop = 0;
+      }
+
+      function toggleFullscreen() {
+        const stage = document.getElementById("playerStage");
+        const cur = state.items.find((x) => x.id === state.currentId);
+        const isVideo = cur && cur.kind === "video";
+
+        // Если уже открыт внутренний псевдо-фуллскрин — сворачиваем
+        if (stage.classList.contains("pseudo-fs")) {
+          stage.classList.remove("pseudo-fs");
+          document.getElementById("stageFsBtn").textContent = "⛶";
+          return;
+        }
+
+        // Нативный полноэкранный режим iOS Safari для видео
+        if (isVideo && typeof videoEl.webkitEnterFullscreen === "function") {
+          try {
+            videoEl.webkitEnterFullscreen();
+            return;
+          } catch (e) {}
+        }
+
+        // Стандартный Fullscreen API (десктоп / Android)
+        if (!document.fullscreenElement && stage.requestFullscreen) {
+          stage.requestFullscreen().catch(() => {
+            stage.classList.add("pseudo-fs");
+            document.getElementById("stageFsBtn").textContent = "✕";
+          });
+          return;
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+          return;
+        }
+
+        // Запасной полноэкранный режим поверх всего окна (работает везде)
+        stage.classList.add("pseudo-fs");
+        document.getElementById("stageFsBtn").textContent = "✕";
       }
 
       function syncUIInputs() {
@@ -906,6 +1032,10 @@
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchView(btn.dataset.view));
       });
+
+      // Кнопки полного экрана
+      document.getElementById("stageFsBtn").addEventListener("click", toggleFullscreen);
+      document.getElementById("fullscreenCtrlBtn").addEventListener("click", toggleFullscreen);
 
       // Кнопки плеера
       document.getElementById("playPauseBtn").addEventListener("click", async () => {
