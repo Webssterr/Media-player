@@ -1,2978 +1,1078 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Aura Glass" />
-  <meta name="theme-color" content="#07090f" />
-  <title>Aura Glass — Личный Медиаплеер</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- HLS.js для потоков .m3u8 (если браузер не поддерживает нативно) -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
-
+  <title>Aura Glass Media</title>
   <style>
     :root {
-      --safe-top: env(safe-area-inset-top, 20px);
-      --safe-bottom: env(safe-area-inset-bottom, 20px);
-      --glass-bg: rgba(255, 255, 255, 0.065);
-      --glass-bg-elevated: rgba(30, 34, 48, 0.58);
-      --glass-border-top: rgba(255, 255, 255, 0.28);
-      --glass-border-subtle: rgba(255, 255, 255, 0.11);
-      --accent-cyan: #38bdf8;
-      --accent-indigo: #818cf8;
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg: #070b14;
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-hover: rgba(255, 255, 255, 0.14);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f5f7ff;
+      --muted: rgba(245, 247, 255, 0.62);
+      --accent: #6aa6ff;
+      --accent-2: #9b7bff;
+      --ok: #38d996;
+      --radius: 22px;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    input, textarea {
-      user-select: text;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #06080e;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
-
-    /* Живой фон Liquid Glass */
-    .ambient-canvas {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 0%, #11182c 0%, #06080e 70%);
-      pointer-events: none;
-    }
-
-    .orb {
-      position: absolute;
-      border-radius: 9999px;
-      filter: blur(75px);
-      opacity: 0.48;
-      transition: transform 2.4s var(--spring), opacity 1.6s ease;
-      will-change: transform;
-    }
-
-    .orb-1 {
-      width: 72vw;
-      height: 72vw;
-      max-width: 460px;
-      max-height: 460px;
-      top: -12%;
-      left: -14%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(59, 130, 246, 0.05));
-      animation: floatOrb1 16s ease-in-out infinite alternate;
-    }
-
-    .orb-2 {
-      width: 78vw;
-      height: 78vw;
-      max-width: 500px;
-      max-height: 500px;
-      bottom: 8%;
-      right: -18%;
-      background: radial-gradient(circle, rgba(129, 140, 248, 0.5), rgba(168, 85, 247, 0.05));
-      animation: floatOrb2 20s ease-in-out infinite alternate;
-    }
-
-    .orb-3 {
-      width: 55vw;
-      height: 55vw;
-      max-width: 340px;
-      max-height: 340px;
-      top: 42%;
-      left: 20%;
-      background: radial-gradient(circle, rgba(45, 212, 191, 0.26), transparent 70%);
-      animation: floatOrb3 14s ease-in-out infinite alternate;
-    }
-
-    body.is-playing .orb {
-      opacity: 0.68;
-    }
-
-    @keyframes floatOrb1 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(14%, 10%) scale(1.12); }
-    }
-    @keyframes floatOrb2 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(-15%, -12%) scale(1.08); }
-    }
-    @keyframes floatOrb3 {
-      0% { transform: translate(-8%, 5%) scale(0.95); }
-      100% { transform: translate(12%, -8%) scale(1.15); }
-    }
-
-    /* Поверхности Liquid Glass */
-    .liquid-glass {
-      background: linear-gradient(
-        155deg,
-        rgba(255, 255, 255, 0.11) 0%,
-        rgba(255, 255, 255, 0.045) 45%,
-        rgba(255, 255, 255, 0.07) 100%
-      );
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
-      border: 1px solid var(--glass-border-subtle);
-      border-top-color: var(--glass-border-top);
-      border-left-color: rgba(255, 255, 255, 0.19);
-      box-shadow:
-        0 18px 40px -12px rgba(0, 0, 0, 0.62),
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-        inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
-    }
-
-    .liquid-pill {
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(255, 255, 255, 0.05) 100%
-      );
-      backdrop-filter: blur(24px) saturate(190%);
-      -webkit-backdrop-filter: blur(24px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-top-color: rgba(255, 255, 255, 0.32);
-      box-shadow:
-        0 10px 28px -6px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.26);
-    }
-
-    .liquid-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-top-color: rgba(255, 255, 255, 0.24);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition: transform 0.25s var(--spring), background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .liquid-btn:active {
-      transform: scale(0.93);
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .liquid-btn-primary {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(226, 232, 240, 0.88));
-      color: #070910;
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow:
-        0 12px 30px -6px rgba(56, 189, 248, 0.4),
-        inset 0 2px 2px rgba(255, 255, 255, 1);
-      transition: transform 0.25s var(--spring), box-shadow 0.25s ease;
-    }
-
-    .liquid-btn-primary:active {
-      transform: scale(0.92);
-    }
-
-    /* Скролл-контейнер */
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 560px;
-      margin: 0 auto;
-      padding-top: calc(var(--safe-top) + 6px);
-    }
-
-    .tab-viewport {
-      flex: 1;
-      overflow-y: auto;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(106, 166, 255, 0.24), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(155, 123, 255, 0.22), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
-      padding: 8px 16px calc(var(--safe-bottom) + 148px) 16px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tab-viewport::-webkit-scrollbar {
-      display: none;
     }
 
-    /* Табличные цифры для таймкодов */
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 92px);
     }
 
-    /* Кастомные ползунки iOS Liquid Glass */
-    input[type="range"].glass-slider {
-      -webkit-appearance: none;
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .btn {
       appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--surface-hover); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #071021;
+    }
+
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 11px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .player-card {
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .stage {
       width: 100%;
-      height: 6px;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    video, audio { width: 100%; height: 100%; object-fit: contain; }
+    video.hidden-media { display: none; }
+
+    .cover-placeholder {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+    }
+
+    .skip-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 5;
+      background: rgba(10, 15, 28, 0.85);
+      border: 1px solid rgba(106, 166, 255, 0.5);
+      color: #fff;
+      padding: 8px 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      outline: none;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    input[type="range"].glass-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.15);
-      transition: transform 0.18s var(--spring);
-    }
+    .now-title { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+    .now-sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
 
-    input[type="range"].glass-slider:active::-webkit-slider-thumb {
-      transform: scale(1.25);
-    }
-
-    /* Анимация обложки */
-    .artwork-card {
-      transition: transform 0.6s var(--spring), box-shadow 0.6s var(--spring);
-    }
-    body.is-playing .artwork-card.audio-mode {
-      transform: scale(1.02);
-      box-shadow: 0 26px 55px -12px rgba(56, 189, 248, 0.34);
-    }
-
-    /* Плавное появление вкладок */
-    .tab-panel {
-      display: none;
-      animation: fadeSlideUp 0.32s var(--spring);
-    }
-    .tab-panel.active {
-      display: block;
-    }
-
-    @keyframes fadeSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.99);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    /* Нижняя навигационная панель */
-    .bottom-dock {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(var(--safe-bottom) + 8px);
-      width: calc(100% - 24px);
-      max-width: 536px;
-      z-index: 40;
+    .seek-row {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .play-main {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      font-size: 20px;
+    }
+
+    .section { padding: 16px; margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .item.playing {
+      border-color: var(--accent);
+      background: rgba(106, 166, 255, 0.14);
+    }
+
+    .item-info { min-width: 0; flex: 1; cursor: pointer; }
+    .item-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-meta { font-size: 12px; color: var(--muted); }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      font-size: 14px;
+    }
+
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
+      background: rgba(10, 15, 28, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+    }
+
+    .tabbar-inner {
+      width: 100%;
+      max-width: 720px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
 
-    .nav-item {
-      position: relative;
-      display: flex;
-      flex-direction: column;
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(106, 166, 255, 0.18);
+      color: var(--text);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 8px 4px;
-      border-radius: 20px;
-      color: rgba(248, 250, 252, 0.55);
-      transition: color 0.25s ease, background-color 0.25s ease, transform 0.2s var(--spring);
+      padding: 16px;
     }
-    .nav-item.active {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.13);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .nav-item:active {
-      transform: scale(0.93);
+
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 460px; padding: 18px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--ok);
+      min-height: 16px;
+      margin-top: 8px;
     }
   </style>
 </head>
 <body>
-
-  <!-- Фоновые световые сферы -->
-  <div class="ambient-canvas" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
-  <!-- Основной каркас приложения -->
-  <div class="app-shell">
-    <!-- Верхняя шапка -->
-    <header class="flex items-center justify-between px-4 pb-2 shrink-0">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-sky-300">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"></path>
-            <circle cx="6" cy="18" r="3"></circle>
-            <circle cx="18" cy="16" r="3"></circle>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-semibold tracking-tight leading-none text-white">Aura Glass</h1>
-          <p id="header-status" class="text-[11px] text-slate-400 mt-0.5">Готов к работе офлайн</p>
-        </div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Aura Glass</span>
       </div>
-
-      <div class="flex items-center gap-2">
-        <!-- Индикатор таймера сна, если активен -->
-        <button id="sleep-badge" onclick="switchTab('tools')" class="hidden liquid-pill px-2.5 py-1.5 rounded-full text-[11px] font-medium text-amber-300 flex items-center gap-1">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          <span id="sleep-badge-text" class="tabular-nums">15:00</span>
-        </button>
-
-        <!-- Кнопка быстрого добавления -->
-        <button onclick="openAddModal()" class="liquid-pill px-3 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-1.5 active:scale-95 transition">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span>Добавить</span>
-        </button>
-
-        <!-- Кнопка инструкции PWA -->
-        <button onclick="toggleModal('pwa-modal', true)" aria-label="Установка на iPhone" class="liquid-pill w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white active:scale-95 transition">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-            <polyline points="16 6 12 2 8 6"></polyline>
-            <line x1="12" y1="2" x2="12" y2="15"></line>
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- Область контента вкладок -->
-    <main class="tab-viewport" id="tab-viewport">
-
-      <!-- ВКЛАДКА 1: ПЛЕЕР -->
-      <section id="tab-player" class="tab-panel active space-y-4">
-        <!-- Карточка обложки / видеоплеера -->
-        <div id="media-stage" class="artwork-card audio-mode liquid-glass rounded-[30px] p-3.5 relative overflow-hidden">
-          <!-- Режим Аудио: Обложка + живой эквалайзер -->
-          <div id="audio-visual-box" class="relative aspect-square max-h-[300px] w-full mx-auto rounded-[22px] overflow-hidden flex flex-col items-center justify-center bg-gradient-to-br from-slate-900/90 via-indigo-950/70 to-sky-950/80 border border-white/15">
-            <img id="track-cover-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
-            <div id="cover-gradient-overlay" class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
-
-            <!-- Центральная иконка по умолчанию -->
-            <div id="default-art-emblem" class="relative z-10 w-24 h-24 rounded-3xl liquid-glass flex items-center justify-center text-sky-300 shadow-2xl">
-              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" opacity="0.45"></path>
-              </svg>
-            </div>
-
-            <!-- Бейдж источника (Офлайн / Поток) -->
-            <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5">
-              <span id="source-badge" class="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-black/45 backdrop-blur-md border border-white/15 text-slate-200">
-                Нет файла
-              </span>
-              <span id="speed-badge" onclick="switchTab('tools')" class="hidden cursor-pointer px-2 py-1 rounded-full text-[10px] font-semibold bg-sky-500/25 border border-sky-400/30 text-sky-200 tabular-nums">
-                1.0x
-              </span>
-            </div>
-
-            <!-- Кнопка перехода в видеорежим, если медиа содержит видео -->
-            <button id="toggle-video-mode-btn" onclick="setMediaMode('video')" class="hidden absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center gap-1">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-              <span>Видео</span>
-            </button>
-
-            <!-- Плавающая кнопка ручного пропуска заставки в аудио-режиме -->
-            <button id="manual-skip-intro-audio" onclick="triggerManualIntroSkip()" class="hidden absolute bottom-16 right-3 z-20 liquid-pill px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg active:scale-95 transition">
-              <span>Пропустить заставку</span>
-              <span>⏭</span>
-            </button>
-
-            <!-- Canvas визуализатора частот -->
-            <canvas id="visualizer-canvas" class="relative z-10 w-full h-16 mt-auto px-3 pb-1"></canvas>
-          </div>
-
-          <!-- Режим Видео: Единый HTML5 Video элемент -->
-          <div id="video-visual-box" class="hidden relative w-full rounded-[22px] overflow-hidden bg-black aspect-video border border-white/15">
-            <video id="main-media-el" playsinline webkit-playsinline preload="metadata" class="w-full h-full object-contain bg-black"></video>
-
-            <!-- Плавающая кнопка пропуска заставки поверх видео -->
-            <button id="manual-skip-intro-video" onclick="triggerManualIntroSkip()" class="hidden absolute bottom-3 right-3 z-20 liquid-pill px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 shadow-xl active:scale-95 transition">
-              <span>Пропустить заставку</span>
-              <span>⏭</span>
-            </button>
-
-            <!-- Кнопки поверх видео (PiP / Fullscreen / Свернуть в аудио) -->
-            <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-20">
-              <button onclick="setMediaMode('audio')" title="Фоновый аудио-вид" class="px-2.5 py-1 rounded-full text-[11px] bg-black/55 backdrop-blur-md border border-white/20 text-white">
-                Аудио-вид
-              </button>
-              <button onclick="togglePiP()" title="Картинка в картинке" class="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="12" y="10" width="8" height="6" rx="1" fill="currentColor" fill-opacity="0.35"/></svg>
-              </button>
-              <button onclick="toggleVideoFullscreen()" title="На весь экран" class="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Название трека, автор и быстрые действия -->
-        <div class="px-1 flex items-start justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <h2 id="now-playing-title" class="text-xl font-bold tracking-tight text-white truncate">Выберите трек или видео</h2>
-            <p id="now-playing-subtitle" class="text-sm text-slate-400 truncate mt-0.5">Добавьте файлы офлайн или вставьте ссылку</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0 pt-0.5">
-            <button id="fav-current-btn" onclick="toggleFavoriteCurrent()" aria-label="В избранное" class="liquid-btn w-10 h-10 rounded-full flex items-center justify-center text-slate-300">
-              <svg id="fav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            </button>
-            <button onclick="openAddToPlaylistModal()" aria-label="В плейлист" class="liquid-btn w-10 h-10 rounded-full flex items-center justify-center text-slate-300">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Плашка продолжения с сохранённой позиции -->
-        <div id="resume-banner" class="hidden liquid-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div class="text-xs text-slate-200">
-            Остановлено на <span id="resume-time-label" class="font-semibold text-sky-300 tabular-nums">00:00</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="applySavedResume()" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-400/25 text-sky-200 border border-sky-300/30">
-              Продолжить
-            </button>
-            <button onclick="dismissResumeBanner()" class="text-xs text-slate-400 px-1.5 py-1">Скрыть</button>
-          </div>
-        </div>
-
-        <!-- Быстрые переключатели на главном экране: Бесшовная очередь и Автопропуск заставок -->
-        <div class="grid grid-cols-2 gap-2">
-          <button id="quick-gapless-btn" onclick="toggleGaplessMode()" class="liquid-glass rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition">
-            <div class="min-w-0">
-              <div class="text-[11px] font-semibold text-white truncate">Бесшовно</div>
-              <div id="quick-gapless-sub" class="text-[10px] text-sky-300 truncate">Вкл • Предзагрузка</div>
-            </div>
-            <span id="quick-gapless-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0"></span>
-          </button>
-
-          <button id="quick-skip-btn" onclick="toggleAutoSkipIntro()" class="liquid-glass rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition">
-            <div class="min-w-0">
-              <div class="text-[11px] font-semibold text-white truncate">Пропуск заставок</div>
-              <div id="quick-skip-sub" class="text-[10px] text-slate-400 truncate">Выкл • Настроить</div>
-            </div>
-            <span id="quick-skip-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
-          </button>
-        </div>
-
-        <!-- Прогресс-бар и таймкоды -->
-        <div class="liquid-glass rounded-[26px] p-4 space-y-4">
-          <div class="space-y-1.5">
-            <input id="seek-slider" type="range" min="0" max="100" step="0.1" value="0" class="glass-slider" />
-            <div class="flex justify-between text-[11px] font-medium text-slate-400 tabular-nums">
-              <span id="current-time-el">0:00</span>
-              <span id="ab-loop-indicator" class="hidden text-emerald-300 font-semibold">A–B Повтор</span>
-              <span id="duration-el">0:00</span>
-            </div>
-          </div>
-
-          <!-- Главные кнопки управления -->
-          <div class="flex items-center justify-between px-1">
-            <!-- Перемешать -->
-            <button id="shuffle-btn" onclick="toggleShuffle()" aria-label="Перемешать" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 transition">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
-            </button>
-
-            <!-- Назад на 10 сек -->
-            <button onclick="skipSeconds(-10)" aria-label="Назад 10 секунд" class="liquid-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="15" font-size="6.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg>
-            </button>
-
-            <!-- Предыдущий трек -->
-            <button onclick="playPrevious()" aria-label="Предыдущий" class="liquid-btn w-12 h-12 rounded-full flex items-center justify-center text-white">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></line></svg>
-            </button>
-
-            <!-- Play / Pause -->
-            <button id="play-pause-btn" onclick="togglePlayPause()" aria-label="Воспроизвести или пауза" class="liquid-btn-primary w-16 h-16 rounded-full flex items-center justify-center">
-              <svg id="play-icon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" class="ml-0.5"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              <svg id="pause-icon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" class="hidden"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
-            </button>
-
-            <!-- Следующий трек -->
-            <button onclick="playNext()" aria-label="Следующий" class="liquid-btn w-12 h-12 rounded-full flex items-center justify-center text-white">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></line></svg>
-            </button>
-
-            <!-- Вперед на 10 сек -->
-            <button onclick="skipSeconds(10)" aria-label="Вперед 10 секунд" class="liquid-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15" font-size="6.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg>
-            </button>
-
-            <!-- Повтор -->
-            <button id="repeat-btn" onclick="cycleRepeat()" aria-label="Режим повтора" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 relative transition">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-              <span id="repeat-one-dot" class="hidden absolute top-1.5 right-1.5 text-[9px] font-extrabold text-sky-300">1</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА 2: МЕДИАТЕКА -->
-      <section id="tab-library" class="tab-panel space-y-3.5">
-        <!-- Поиск и фильтры -->
-        <div class="liquid-glass rounded-2xl p-3 space-y-2.5">
-          <div class="relative">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input id="library-search" type="search" oninput="renderLibrary()" placeholder="Поиск по названию или источнику..." class="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/50" />
-          </div>
-
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-            <button onclick="setLibraryFilter('all')" data-filter="all" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white/20 text-white">Все</button>
-            <button onclick="setLibraryFilter('audio')" data-filter="audio" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300">Аудио</button>
-            <button onclick="setLibraryFilter('video')" data-filter="video" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300">Видео</button>
-            <button onclick="setLibraryFilter('stream')" data-filter="stream" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300">Потоки / URL</button>
-            <button onclick="setLibraryFilter('fav')" data-filter="fav" class="filter-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 text-slate-300">Избранное</button>
-          </div>
-        </div>
-
-        <!-- Быстрые кнопки импорта -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="triggerLocalFilePicker()" class="liquid-glass rounded-2xl p-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition">
-            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-white">Файлы iPhone</div>
-              <div class="text-[10px] text-slate-400">Офлайн в базу</div>
-            </div>
-          </button>
-
-          <button onclick="openStreamModal()" class="liquid-glass rounded-2xl p-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition">
-            <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-white">Поток / ПК URL</div>
-              <div class="text-[10px] text-slate-400">MP3, MP4, M3U8</div>
-            </div>
-          </button>
-        </div>
-
-        <!-- Список медиафайлов -->
-        <div id="library-list" class="space-y-2"></div>
-      </section>
-
-      <!-- ВКЛАДКА 3: ПЛЕЙЛИСТЫ И ОЧЕРЕДЬ -->
-      <section id="tab-playlists" class="tab-panel space-y-4">
-        <!-- Интерактивная очередь воспроизведения с Drag & Drop и бесшовным переходом -->
-        <div class="liquid-glass rounded-[26px] p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <span>Очередь воспроизведения</span>
-                <span id="queue-count" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300 tabular-nums">0</span>
-              </h3>
-              <p class="text-[11px] text-slate-400">Перетаскивайте за ☰ или меняйте порядок стрелками</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="fillQueueFromLibrary()" title="Загрузить всю медиатеку в очередь" class="liquid-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-sky-200">
-                Из базы
-              </button>
-              <button onclick="clearQueue()" title="Очистить очередь" class="liquid-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-rose-300">
-                Очистить
-              </button>
-            </div>
-          </div>
-
-          <!-- Настройки бесшовного воспроизведения и Crossfade -->
-          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="text-xs font-semibold text-white">Автопереход / Бесшовная очередь</div>
-                <div class="text-[10px] text-slate-400">Предзагрузка следующего файла за 6 сек до конца</div>
-              </div>
-              <input id="gapless-toggle-checkbox" type="checkbox" checked onchange="toggleGaplessMode(this.checked)" class="accent-sky-400 w-4 h-4 rounded cursor-pointer" />
-            </div>
-
-            <div class="space-y-1 pt-1 border-t border-white/10">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-300">Плавный Crossfade (для аудио)</span>
-                <span id="crossfade-val-label" class="font-semibold text-sky-300 tabular-nums">0.0 сек</span>
-              </div>
-              <input id="crossfade-slider" type="range" min="0" max="5" step="0.5" value="0" oninput="setCrossfadeDuration(this.value)" class="glass-slider" />
-            </div>
-          </div>
-
-          <!-- Список элементов очереди -->
-          <div id="queue-container" class="space-y-2"></div>
-        </div>
-
-        <!-- Создание нового плейлиста -->
-        <div class="liquid-glass rounded-2xl p-3.5 flex items-center gap-2">
-          <input id="new-playlist-name" type="text" placeholder="Название нового плейлиста..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/50" />
-          <button onclick="createPlaylist()" class="liquid-btn-primary px-4 py-2 rounded-xl text-xs font-semibold shrink-0">
-            Создать
-          </button>
-        </div>
-
-        <!-- Сетка плейлистов -->
-        <div>
-          <div class="flex items-center justify-between px-1 mb-2">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Мои плейлисты</h3>
-            <span id="playlists-count" class="text-xs text-slate-400 tabular-nums">0</span>
-          </div>
-          <div id="playlists-container" class="space-y-2.5"></div>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА 4: ЗВУК И ИНСТРУМЕНТЫ -->
-      <section id="tab-tools" class="tab-panel space-y-4">
-        <!-- Умный пропуск заставок и титров (Сериалы / Фильмы / Подкасты) -->
-        <div class="liquid-glass rounded-[24px] p-4 space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-semibold text-white">Автопропуск заставок и титров</h3>
-              <p class="text-[11px] text-slate-400">Для сериалов, аниме, фильмов и подкастов</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input id="autoskip-main-toggle" type="checkbox" onchange="toggleAutoSkipIntro(this.checked)" class="accent-sky-400 w-5 h-5 rounded" />
-            </label>
-          </div>
-
-          <!-- Режим пропуска -->
-          <div class="grid grid-cols-2 gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
-            <button id="skip-mode-offset-btn" onclick="setSkipMode('offset')" class="py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition">
-              Смещение (Старт / Конец)
-            </button>
-            <button id="skip-mode-window-btn" onclick="setSkipMode('window')" class="py-1.5 rounded-lg text-xs font-medium text-slate-400 transition">
-              Окно (От — До)
-            </button>
-          </div>
-
-          <!-- Настройки режима Смещение (Старт + Конец) -->
-          <div id="skip-offset-panel" class="grid grid-cols-2 gap-2.5">
-            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1">
-              <label class="text-[10px] text-slate-400 block">Пропускать начало (сек)</label>
-              <input id="skip-start-sec" type="number" min="0" max="600" value="0" onchange="updateSkipSettingsFromUI()" class="w-full bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-sky-400" />
-            </div>
-            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1">
-              <label class="text-[10px] text-slate-400 block">Титры: след. серия за (сек)</label>
-              <input id="skip-outro-sec" type="number" min="0" max="600" value="0" onchange="updateSkipSettingsFromUI()" class="w-full bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-sky-400" />
-            </div>
-          </div>
-
-          <!-- Настройки режима Окно заставки (От — До) -->
-          <div id="skip-window-panel" class="hidden grid grid-cols-2 gap-2.5">
-            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] text-slate-400">Начало заставки</label>
-                <button onclick="captureCurrentToSkipWindow('from')" class="text-[10px] text-sky-300 font-semibold">Текущее</button>
-              </div>
-              <input id="skip-window-from" type="text" placeholder="01:20" value="00:00" onchange="updateSkipSettingsFromUI()" class="w-full bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-sky-400" />
-            </div>
-            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] text-slate-400">Конец заставки</label>
-                <button onclick="captureCurrentToSkipWindow('to')" class="text-[10px] text-emerald-300 font-semibold">Текущее</button>
-              </div>
-              <input id="skip-window-to" type="text" placeholder="02:50" value="01:30" onchange="updateSkipSettingsFromUI()" class="w-full bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-sky-400" />
-            </div>
-          </div>
-
-          <!-- Быстрые пресеты -->
-          <div class="flex flex-wrap gap-1.5">
-            <button onclick="applySkipPreset(85, 60)" class="liquid-btn px-2.5 py-1.5 rounded-xl text-[11px] text-slate-200">Аниме (85с / 60с)</button>
-            <button onclick="applySkipPreset(60, 45)" class="liquid-btn px-2.5 py-1.5 rounded-xl text-[11px] text-slate-200">Сериал (60с / 45с)</button>
-            <button onclick="applySkipPreset(0, 0)" class="liquid-btn px-2.5 py-1.5 rounded-xl text-[11px] text-slate-400">Сбросить</button>
-          </div>
-
-          <!-- Умный детектор чёрного кадра и тишины + Привязка к серии/очереди -->
-          <div class="pt-2 border-t border-white/10 space-y-2.5">
-            <label class="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
-              <div>
-                <div class="font-medium">Умный детектор (чёрный кадр + тишина)</div>
-                <div class="text-[10px] text-slate-400">Автоматически ловит склейку после заставки или титров</div>
-              </div>
-              <input id="smart-black-silence-toggle" type="checkbox" onchange="updateSkipSettingsFromUI()" class="accent-sky-400 w-4 h-4 rounded" />
-            </label>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="saveSkipPresetForCurrentSeries()" class="liquid-btn py-2 px-2.5 rounded-xl text-[11px] font-semibold text-sky-200">
-                Сохранить для этого сериала
-              </button>
-              <button onclick="applySkipToEntireQueue()" class="liquid-btn py-2 px-2.5 rounded-xl text-[11px] font-semibold text-emerald-200">
-                Применить ко всей очереди
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Скорость воспроизведения -->
-        <div class="liquid-glass rounded-[24px] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-white">Скорость воспроизведения</h3>
-            <span id="speed-value-label" class="text-sm font-bold text-sky-300 tabular-nums">1.00x</span>
-          </div>
-          <input id="speed-slider" type="range" min="0.5" max="2.5" step="0.05" value="1" oninput="setPlaybackSpeed(this.value)" class="glass-slider" />
-          <div class="grid grid-cols-5 gap-1.5 pt-1">
-            <button onclick="setPlaybackSpeed(0.75)" class="liquid-btn py-1.5 rounded-xl text-xs font-medium text-slate-200 tabular-nums">0.75x</button>
-            <button onclick="setPlaybackSpeed(1.0)" class="liquid-btn py-1.5 rounded-xl text-xs font-medium text-slate-200 tabular-nums">1.0x</button>
-            <button onclick="setPlaybackSpeed(1.25)" class="liquid-btn py-1.5 rounded-xl text-xs font-medium text-slate-200 tabular-nums">1.25x</button>
-            <button onclick="setPlaybackSpeed(1.5)" class="liquid-btn py-1.5 rounded-xl text-xs font-medium text-slate-200 tabular-nums">1.5x</button>
-            <button onclick="setPlaybackSpeed(2.0)" class="liquid-btn py-1.5 rounded-xl text-xs font-medium text-slate-200 tabular-nums">2.0x</button>
-          </div>
-        </div>
-
-        <!-- 5-полосный Эквалайзер -->
-        <div class="liquid-glass rounded-[24px] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-semibold text-white">5-полосный эквалайзер</h3>
-              <p id="eq-status-note" class="text-[11px] text-slate-400">Активен для локальных файлов и CORS-потоков</p>
-            </div>
-            <select id="eq-preset-select" onchange="applyEqPreset(this.value)" class="bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none">
-              <option value="flat" class="bg-slate-900">По умолчанию</option>
-              <option value="bass" class="bg-slate-900">Bass Boost</option>
-              <option value="vocal" class="bg-slate-900">Подкаст / Голос</option>
-              <option value="club" class="bg-slate-900">Club / Яркий</option>
-            </select>
-          </div>
-
-          <div class="grid grid-cols-5 gap-2 pt-2 text-center" id="eq-sliders-grid">
-            <!-- Генерируется скриптом -->
-          </div>
-        </div>
-
-        <!-- Таймер сна и A-B Повтор -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Таймер сна -->
-          <div class="liquid-glass rounded-[24px] p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-white">Таймер сна</h3>
-              <span id="sleep-timer-display" class="text-xs font-semibold text-amber-300 tabular-nums">Выкл</span>
-            </div>
-            <p class="text-[11px] text-slate-400">Плавное затухание звука в конце</p>
-            <div class="grid grid-cols-4 gap-1.5 pt-1">
-              <button onclick="setSleepTimer(0)" class="liquid-btn py-1.5 rounded-xl text-xs text-slate-300">Выкл</button>
-              <button onclick="setSleepTimer(15)" class="liquid-btn py-1.5 rounded-xl text-xs text-slate-200">15м</button>
-              <button onclick="setSleepTimer(30)" class="liquid-btn py-1.5 rounded-xl text-xs text-slate-200">30м</button>
-              <button onclick="setSleepTimer(60)" class="liquid-btn py-1.5 rounded-xl text-xs text-slate-200">60м</button>
-            </div>
-          </div>
-
-          <!-- A-B Повтор фрагмента -->
-          <div class="liquid-glass rounded-[24px] p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-white">A–B Повтор</h3>
-              <span id="ab-status-text" class="text-xs text-slate-400 tabular-nums">Не задан</span>
-            </div>
-            <p class="text-[11px] text-slate-400">Зацикливание отрезка трека или видео</p>
-            <div class="grid grid-cols-3 gap-1.5 pt-1">
-              <button onclick="setPointA()" class="liquid-btn py-1.5 rounded-xl text-xs font-semibold text-sky-300">Точка A</button>
-              <button onclick="setPointB()" class="liquid-btn py-1.5 rounded-xl text-xs font-semibold text-emerald-300">Точка B</button>
-              <button onclick="clearABLoop()" class="liquid-btn py-1.5 rounded-xl text-xs text-slate-300">Сброс</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Хранилище iPhone (IndexedDB) и резервная копия -->
-        <div class="liquid-glass rounded-[24px] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-white">Офлайн-база браузера (IndexedDB)</h3>
-            <span id="storage-usage-text" class="text-xs text-sky-300 font-medium tabular-nums">Расчёт...</span>
-          </div>
-          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-            <div id="storage-bar-fill" class="h-full bg-gradient-to-r from-sky-400 to-indigo-400 rounded-full transition-all duration-500" style="width: 4%"></div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input id="auto-resume-toggle" type="checkbox" checked onchange="toggleAutoResumeSetting(this.checked)" class="accent-sky-400 w-4 h-4 rounded" />
-              <span>Авто-продолжение с места паузы</span>
-            </label>
-          </div>
-          <div class="grid grid-cols-3 gap-2 pt-1">
-            <button onclick="exportBackupJSON()" class="liquid-btn py-2 px-2 rounded-xl text-xs font-medium text-slate-200">Экспорт JSON</button>
-            <button onclick="document.getElementById('import-json-input').click()" class="liquid-btn py-2 px-2 rounded-xl text-xs font-medium text-slate-200">Импорт JSON</button>
-            <button onclick="confirmClearOfflineDB()" class="liquid-btn py-2 px-2 rounded-xl text-xs font-medium text-rose-300">Очистить базу</button>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Нижний плавающий док: Мини-плеер + Навигация -->
-  <div class="bottom-dock">
-    <!-- Мини-плеер (виден на вкладках Медиатека / Плейлисты / Инструменты) -->
-    <div id="mini-player-bar" onclick="switchTab('player')" class="hidden liquid-pill rounded-[22px] px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
-      <div class="flex items-center gap-2.5 min-w-0 flex-1">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/30 to-indigo-500/30 border border-white/20 flex items-center justify-center text-sky-300 shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div id="mini-title" class="text-xs font-semibold text-white truncate">Нет активного трека</div>
-          <div id="mini-subtitle" class="text-[10px] text-slate-400 truncate">Нажмите, чтобы открыть плеер</div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
-        <button onclick="togglePlayPause()" aria-label="Пауза или старт" class="w-9 h-9 rounded-full bg-white text-slate-950 flex items-center justify-center shadow">
-          <svg id="mini-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="ml-0.5"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-          <svg id="mini-pause-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="hidden"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
-        </button>
-        <button onclick="playNext()" aria-label="Следующий" class="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.2"></line></svg>
-        </button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm" id="openUrlModalBtn" type="button">+ URL</button>
+        <button class="btn btn-primary btn-sm" id="pickFilesBtn" type="button">+ Файлы</button>
+        <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" multiple hidden />
       </div>
     </div>
 
-    <!-- Таб-бар iOS Liquid Glass -->
-    <nav class="liquid-pill rounded-[26px] p-1.5 grid grid-cols-4 gap-1" aria-label="Навигация">
-      <button onclick="switchTab('player')" data-tab="player" class="nav-item active">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon></svg>
-        <span class="text-[10px] font-medium">Плеер</span>
-      </button>
-      <button onclick="switchTab('library')" data-tab="library" class="nav-item">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        <span class="text-[10px] font-medium">Медиатека</span>
-      </button>
-      <button onclick="switchTab('playlists')" data-tab="playlists" class="nav-item">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-        <span class="text-[10px] font-medium">Очередь</span>
-      </button>
-      <button onclick="switchTab('tools')" data-tab="tools" class="nav-item">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-        <span class="text-[10px] font-medium">Звук и Скип</span>
-      </button>
-    </nav>
-  </div>
+    <!-- Вкладка 1: Плеер -->
+    <section class="view active" id="view-player">
+      <div class="player-card glass">
+        <div class="stage">
+          <video id="videoEl" class="hidden-media" playsinline webkit-playsinline preload="metadata"></video>
+          <div class="cover-placeholder" id="coverBox">
+            <div style="font-size:32px; margin-bottom:6px;">♪</div>
+            <div id="coverHint">Выберите файл из медиатеки или добавьте свой</div>
+          </div>
+          <button class="skip-btn" id="skipIntroBtn" type="button" style="display:none;">Пропустить заставку ⏭</button>
+        </div>
 
-  <!-- Скрытый предзагрузчик следующего трека/эпизода для бесшовного перехода (Gapless & Crossfade) -->
-  <video id="preload-media-el" playsinline webkit-playsinline preload="auto" muted class="hidden"></video>
-  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+        <h1 class="now-title" id="nowTitle">Ничего не выбрано</h1>
+        <p class="now-sub" id="nowSub">Офлайн IndexedDB + ссылки и потоки</p>
 
-  <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ МЕДИА -->
-  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
-    <div class="liquid-glass w-full max-w-md rounded-[30px] p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Добавить в медиатеку</h3>
-        <button onclick="toggleModal('add-modal', false)" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">✕</button>
+        <div class="seek-row">
+          <span id="curTime">00:00</span>
+          <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" />
+          <span id="durTime">00:00</span>
+        </div>
+
+        <div class="controls">
+          <button class="btn" id="prevBtn" type="button">⏮</button>
+          <button class="btn btn-primary play-main" id="playPauseBtn" type="button">▶</button>
+          <button class="btn" id="nextBtn" type="button">⏭</button>
+          <button class="btn btn-sm" id="autoSkipQuickBtn" type="button">Авто-скип: ВЫКЛ</button>
+        </div>
+        <div class="status-note" id="statusNote"></div>
       </div>
 
-      <button onclick="toggleModal('add-modal', false); triggerLocalFilePicker();" class="w-full liquid-btn rounded-2xl p-4 flex items-center gap-3.5 text-left">
-        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-        </div>
-        <div>
-          <div class="text-sm font-semibold text-white">Загрузить файлы с устройства</div>
-          <div class="text-xs text-slate-400">Сохранятся в IndexedDB для работы без интернета</div>
-        </div>
-      </button>
+      <div class="section glass">
+        <div class="section-title">Медиатека</div>
+        <div class="list" id="libraryList"></div>
+      </div>
+    </section>
 
-      <div class="border-t border-white/10 pt-3 space-y-3">
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Или добавить прямую ссылку / поток</div>
-        <input id="stream-title-input" type="text" placeholder="Название (например: Lo-Fi Radio или Запись с ПК)" class="w-full bg-white/5 border border-white/12 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/60" />
-        <input id="stream-url-input" type="url" placeholder="https://... (.mp3, .mp4, .m3u8, поток)" class="w-full bg-white/5 border border-white/12 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/60" />
-        <div class="flex items-center gap-2">
-          <select id="stream-type-select" class="bg-white/10 border border-white/12 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
-            <option value="audio" class="bg-slate-900">Аудио / Радио</option>
-            <option value="video" class="bg-slate-900">Видео / HLS</option>
+    <!-- Вкладка 2: Очередь -->
+    <section class="view" id="view-queue">
+      <div class="section glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <h2 class="section-title" style="margin:0;">Очередь воспроизведения</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" id="fillQueueBtn" type="button">Из библиотеки</button>
+            <button class="btn btn-sm" id="clearQueueBtn" type="button">Очистить</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="crossfadeRange">Плавный переход / буфер между треками: <span id="crossfadeVal">2</span> сек</label>
+          <input type="range" id="crossfadeRange" min="0" max="5" step="1" value="2" />
+        </div>
+        <div class="list" id="queueList"></div>
+      </div>
+    </section>
+
+    <!-- Вкладка 3: Пропуск заставок -->
+    <section class="view" id="view-skip">
+      <div class="section glass">
+        <h2 class="section-title">Пропуск заставок и титров</h2>
+        <div class="toggle-row">
+          <span>Автоматически пропускать заставку</span>
+          <input type="checkbox" id="autoSkipEnabled" />
+        </div>
+        <div class="toggle-row">
+          <span>Автопереход на следующий файл перед титрами</span>
+          <input type="checkbox" id="autoNextOutroEnabled" />
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div class="field">
+            <label for="introStartSec">Начало заставки (сек)</label>
+            <input type="number" id="introStartSec" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="introEndSec">Конец заставки / прыжок к (сек)</label>
+            <input type="number" id="introEndSec" min="0" value="85" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="outroLeadSec">Переключать за сколько сек до конца</label>
+          <input type="number" id="outroLeadSec" min="0" value="0" />
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="markStartBtn" type="button">Старт = текущее время</button>
+          <button class="btn btn-sm" id="markEndBtn" type="button">Конец = текущее время</button>
+          <button class="btn btn-primary btn-sm" id="saveSkipBtn" type="button">Сохранить правила</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Вкладка 4: Настройки -->
+    <section class="view" id="view-settings">
+      <div class="section glass">
+        <h2 class="section-title">Воспроизведение и память</h2>
+        <div class="field">
+          <label for="speedSelect">Скорость воспроизведения</label>
+          <select id="speedSelect">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x (Обычная)</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
           </select>
-          <button onclick="addStreamItem()" class="flex-1 liquid-btn-primary py-2.5 rounded-xl text-sm font-semibold">
-            Сохранить ссылку
-          </button>
         </div>
+        <div class="toggle-row">
+          <span>Запоминать позицию файла</span>
+          <input type="checkbox" id="rememberPosCheck" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Непрерывное воспроизведение очереди</span>
+          <input type="checkbox" id="continuousCheck" checked />
+        </div>
+        <p class="now-sub" style="margin-top:10px;">
+          Локальные файлы сохраняются в IndexedDB браузера. На iPhone добавь сайт на экран «Домой» через меню «Поделиться» в Safari.
+        </p>
       </div>
+    </section>
+  </div>
+
+  <!-- Модальное окно добавления по ссылке -->
+  <div class="modal-backdrop" id="urlModal">
+    <div class="modal-card glass">
+      <div class="modal-head">
+        <strong>Добавить по ссылке</strong>
+        <button class="btn btn-sm" id="closeUrlModalBtn" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label for="urlTitleInput">Название</label>
+        <input type="text" id="urlTitleInput" placeholder="Например: Подкаст или видео" />
+      </div>
+      <div class="field">
+        <label for="urlSrcInput">Прямая ссылка (.mp3, .m4a, .mp4, поток)</label>
+        <input type="url" id="urlSrcInput" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label for="urlKindSelect">Тип медиа</label>
+        <select id="urlKindSelect">
+          <option value="auto">Определить автоматически</option>
+          <option value="audio">Аудио</option>
+          <option value="video">Видео</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="saveUrlBtn" type="button" style="width:100%;">Добавить в медиатеку</button>
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ТЕКУЩИЙ ТРЕК В ПЛЕЙЛИСТ -->
-  <div id="playlist-picker-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
-    <div class="liquid-glass w-full max-w-md rounded-[30px] p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Добавить в плейлист</h3>
-        <button onclick="toggleModal('playlist-picker-modal', false)" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">✕</button>
-      </div>
-      <div id="playlist-picker-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+  <!-- Нижняя панель навигации -->
+  <nav class="tabbar">
+    <div class="tabbar-inner">
+      <button class="tab-btn active" data-view="player" type="button">Плеер</button>
+      <button class="tab-btn" data-view="queue" type="button">Очередь</button>
+      <button class="tab-btn" data-view="skip" type="button">Скип</button>
+      <button class="tab-btn" data-view="settings" type="button">Настройки</button>
     </div>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО: ИНСТРУКЦИЯ PWA ДЛЯ IPHONE -->
-  <div id="pwa-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
-    <div class="liquid-glass w-full max-w-md rounded-[30px] p-5 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Как поставить на iPhone навсегда</h3>
-        <button onclick="toggleModal('pwa-modal', false)" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">✕</button>
-      </div>
-      <ol class="text-xs text-slate-200 space-y-2.5 leading-relaxed list-decimal list-inside">
-        <li>Загрузи этот один HTML-файл на любой бесплатный статический хостинг (например, <b>Cloudflare Pages</b>, <b>GitHub Pages</b> или <b>Netlify</b>) — один раз, без переподписей и App Store.</li>
-        <li>Открой ссылку в <b>Safari</b> на iPhone.</li>
-        <li>Нажми кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх внизу экрана) и выбери <b>«На экран „Домой“»</b>.</li>
-        <li>Запускай плеер с рабочего стола — он работает как нативное приложение, хранит файлы в <b>IndexedDB</b> офлайн и управляется с экрана блокировки и AirPods.</li>
-      </ol>
-      <button onclick="toggleModal('pwa-modal', false)" class="w-full liquid-btn-primary py-2.5 rounded-2xl text-sm font-semibold mt-2">
-        Понятно
-      </button>
-    </div>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ОЧИСТКИ -->
-  <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="liquid-glass w-full max-w-sm rounded-[28px] p-5 space-y-4 text-center">
-      <h3 class="text-base font-bold text-white">Очистить офлайн-хранилище?</h3>
-      <p class="text-xs text-slate-300 leading-relaxed">Все загруженные локальные аудио и видеофайлы будут удалены из памяти браузера. Ссылки и плейлисты можно предварительно сохранить через «Экспорт JSON».</p>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="toggleModal('confirm-clear-modal', false)" class="liquid-btn py-2.5 rounded-xl text-xs font-semibold text-white">Отмена</button>
-        <button onclick="executeClearOfflineDB()" class="py-2.5 rounded-xl text-xs font-semibold bg-rose-500/80 text-white border border-rose-400/50">Удалить всё</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Всплывающее уведомление (Toast) вместо alert() -->
-  <div id="toast-box" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300">
-    <div id="toast-msg" class="liquid-pill px-4 py-2 rounded-full text-xs font-medium text-white shadow-xl whitespace-nowrap"></div>
-  </div>
+  </nav>
 
   <script>
-    /**
-     * =========================================================================
-     * AURA GLASS MEDIA — ЯДРО ПРИЛОЖЕНИЯ (IndexedDB + Web Audio + MediaSession)
-     * =========================================================================
-     */
-
-    const DB_NAME = 'AuraGlassMediaDB';
-    const DB_VERSION = 1;
-    const STORE_FILES = 'mediaBlobs';
-    const META_KEY = 'aura_glass_metadata_v1';
-    const RESUME_KEY = 'aura_glass_resume_positions_v1';
-    const SETTINGS_KEY = 'aura_glass_settings_v1';
-
-    let db = null;
-    let hlsInstance = null;
-    let preloadHlsInstance = null;
-    let currentObjectUrl = null;
-    let preloadedCache = { itemId: null, objectUrl: null, ready: false };
-
-    // Состояние приложения
-    const state = {
-      items: [], // Метаданные: { id, title, subtitle, kind: 'audio'|'video', source: 'local'|'stream', url?, size?, mime?, favorite?, addedAt }
-      playlists: [], // { id, name, itemIds: [] }
-      queue: [], // Массив ID треков
-      currentIndex: -1,
-      shuffle: false,
-      repeat: 'off', // 'off' | 'all' | 'one'
-      filter: 'all',
-      mediaMode: 'audio', // 'audio' | 'video'
-      playbackRate: 1.0,
-      autoResume: true,
-      gapless: true,
-      crossfadeSec: 0,
-      introSkip: {
-        enabled: false,
-        mode: 'offset', // 'offset' | 'window'
-        startSec: 0,
-        outroSec: 0,
-        windowFromSec: 0,
-        windowToSec: 90,
-        smartDetect: false,
-        seriesPresets: {}, // { prefixKey: { mode, startSec, outroSec, windowFromSec, windowToSec } }
-        itemOverrides: {} // { itemId: { mode, startSec, outroSec, windowFromSec, windowToSec } }
-      },
-      skipRuntime: {
-        introSkippedForId: null,
-        outroTriggeredForId: null,
-        smartLastJumpAt: 0
-      },
-      abLoop: { a: null, b: null },
-      sleepTimer: { endTime: null, intervalId: null },
-      eqGains: [0, 0, 0, 0, 0]
-    };
-
-    // Web Audio API узлы
-    let audioCtx = null;
-    let mediaSourceNode = null;
-    let analyserNode = null;
-    let eqFilters = [];
-    let webAudioConnected = false;
-
-    const mediaEl = document.getElementById('main-media-el');
-    const preloadEl = document.getElementById('preload-media-el');
-    const frameProbeCanvas = document.createElement('canvas');
-    frameProbeCanvas.width = 24;
-    frameProbeCanvas.height = 14;
-    const frameProbeCtx = frameProbeCanvas.getContext('2d', { willReadFrequently: true });
-
-        const orb2 = ctx.createRadialGradient(390, 380, 10, 390, 380, 230);
-        orb2.addColorStop(0, 'rgba(129, 140, 248, 0.55)');
-        orb2.addColorStop(1, 'rgba(129, 140, 248, 0)');
-        ctx.fillStyle = orb2;
-        ctx.fillRect(0, 0, 512, 512);
-
-        // Стеклянная карточка внутри
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.roundRect(96, 96, 320, 320, 76);
-        ctx.fill();
-        ctx.stroke();
-
-        // Треугольник Play
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(214, 184);
-        ctx.lineTo(334, 256);
-        ctx.lineTo(214, 328);
-        ctx.closePath();
-        ctx.fill();
-
-        const iconDataUrl = iconCanvas.toDataURL('image/png');
-        const appleIcon = document.createElement('link');
-        appleIcon.rel = 'apple-touch-icon';
-        appleIcon.href = iconDataUrl;
-        document.head.appendChild(appleIcon);
-
-        // Генерация Blob Manifest
-        const manifest = {
-          name: 'Aura Glass Media Player',
-          short_name: 'Aura Glass',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#06080e',
-          theme_color: '#06080e',
-          icons: [{ src: iconDataUrl, sizes: '512x512', type: 'image/png' }]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = URL.createObjectURL(manifestBlob);
-        document.head.appendChild(manifestLink);
-      } catch (err) {
-        console.warn('PWA dynamic manifest skipped:', err);
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. INDEXEDDB ДЛЯ ОФЛАЙН-ХРАНЕНИЯ МЕДИАФАЙЛОВ
-    // -------------------------------------------------------------------------
-    function initIndexedDB() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains(STORE_FILES)) {
-            database.createObjectStore(STORE_FILES, { keyPath: 'id' });
-          }
-        };
-        request.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
-        request.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    function saveBlobToDB(id, fileBlob) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction([STORE_FILES], 'readwrite');
-        const store = tx.objectStore(STORE_FILES);
-        const req = store.put({ id, blob: fileBlob });
-        req.onsuccess = () => resolve();
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    function getBlobFromDB(id) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction([STORE_FILES], 'readonly');
-        const store = tx.objectStore(STORE_FILES);
-        const req = store.get(id);
-        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    function deleteBlobFromDB(id) {
-      return new Promise((resolve) => {
-        if (!db) return resolve();
-        const tx = db.transaction([STORE_FILES], 'readwrite');
-        tx.objectStore(STORE_FILES).delete(id);
-        tx.oncomplete = () => resolve();
-      });
-    }
-
-    async function updateStorageStats() {
-      const label = document.getElementById('storage-usage-text');
-      const bar = document.getElementById('storage-bar-fill');
-      try {
-        if (navigator.storage && navigator.storage.estimate) {
-          const est = await navigator.storage.estimate();
-          const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
-          const quotaGB = ((est.quota || 1073741824) / (1024 * 1024 * 1024)).toFixed(1);
-          const pct = Math.min(100, Math.max(3, Math.round(((est.usage || 0) / (est.quota || 1)) * 100)));
-          label.textContent = `${usedMB} МБ из ~${quotaGB} ГБ`;
-          bar.style.width = `${pct}%`;
-        } else {
-          const localBytes = state.items.reduce((acc, item) => acc + (item.size || 0), 0);
-          label.textContent = `${(localBytes / (1024 * 1024)).toFixed(1)} МБ занято`;
+    (function () {
+      const state = {
+        items: [],
+        queue: [],
+        currentId: null,
+        positions: {},
+        skip: {
+          autoSkip: false,
+          autoNextOutro: false,
+          introStart: 0,
+          introEnd: 85,
+          outroLead: 0
+        },
+        settings: {
+          speed: 1,
+          rememberPos: true,
+          continuous: true,
+          crossfade: 2
         }
-      } catch (e) {
-        label.textContent = 'Локально в IndexedDB';
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 3. СОХРАНЕНИЕ МЕТАДАННЫХ, НАСТРОЕК И ПОЗИЦИЙ ВОСПРОИЗВЕДЕНИЯ
-    // -------------------------------------------------------------------------
-    function persistMetadata() {
-      localStorage.setItem(META_KEY, JSON.stringify({
-        items: state.items,
-        playlists: state.playlists
-      }));
-      updateStorageStats();
-    }
-
-    function loadMetadata() {
-      try {
-        const raw = localStorage.getItem(META_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state.items = parsed.items || [];
-          state.playlists = parsed.playlists || [];
-        }
-        const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        if (typeof settings.autoResume === 'boolean') {
-          state.autoResume = settings.autoResume;
-          document.getElementById('auto-resume-toggle').checked = state.autoResume;
-        }
-        if (typeof settings.gapless === 'boolean') {
-          state.gapless = settings.gapless;
-        }
-        if (typeof settings.crossfadeSec === 'number') {
-          state.crossfadeSec = settings.crossfadeSec;
-        }
-        if (settings.introSkip && typeof settings.introSkip === 'object') {
-          state.introSkip = Object.assign(state.introSkip, settings.introSkip);
-        }
-        if (Array.isArray(settings.eqGains) && settings.eqGains.length === 5) {
-          state.eqGains = settings.eqGains;
-        }
-      } catch (e) {
-        console.warn('Metadata load error:', e);
-      }
-      state.queue = state.items.map(i => i.id);
-      syncQueueAndSkipUI();
-    }
-
-    function saveSettings() {
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-          autoResume: state.autoResume,
-          gapless: state.gapless,
-          crossfadeSec: state.crossfadeSec,
-          introSkip: state.introSkip,
-          eqGains: state.eqGains
-        }));
-      } catch (e) {}
-    }
-
-    function saveResumePosition(itemId, seconds) {
-// ... existing code ... -->
-    function toggleAutoResumeSetting(checked) {
-      state.autoResume = checked;
-      saveSettings();
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. ИМПОРТ ЛОКАЛЬНЫХ ФАЙЛОВ И СЕТЕВЫХ ПОТОКОВ
-// ... existing code ... -->
-      // Сброс A-B повтора и флагов пропуска заставок при смене трека
-      clearABLoop(true);
-      state.skipRuntime.introSkippedForId = null;
-      state.skipRuntime.outroTriggeredForId = null;
-
-      // Проверяем, есть ли предзагруженный Blob URL для этого трека (Gapless!)
-      let reusedPreloadedUrl = null;
-      if (preloadedCache.itemId === id && preloadedCache.objectUrl) {
-        reusedPreloadedUrl = preloadedCache.objectUrl;
-        preloadedCache.itemId = null;
-        preloadedCache.objectUrl = null;
-        preloadedCache.ready = false;
-      } else {
-        clearPreloadCache();
-      }
-
-      // Очищаем предыдущий Blob URL и HLS
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-
-      // Настраиваем CORS: для локальных Blob он не нужен, для внешних URL пробуем без crossOrigin,
-      // чтобы не блокировать воспроизведение серверов без CORS-заголовков
-      mediaEl.removeAttribute('crossorigin');
-
-      let playableSrc = '';
-      if (item.source === 'local') {
-        if (reusedPreloadedUrl) {
-          currentObjectUrl = reusedPreloadedUrl;
-          playableSrc = currentObjectUrl;
-        } else {
-          const blob = await getBlobFromDB(item.id);
-          if (!blob) {
-            showToast('Файл не найден в базе браузера');
-            return;
-          }
-          currentObjectUrl = URL.createObjectURL(blob);
-          playableSrc = currentObjectUrl;
-        }
-        document.getElementById('eq-status-note').textContent = 'Эквалайзер активен (офлайн-файл)';
-      } else {
-        playableSrc = item.url;
-        document.getElementById('eq-status-note').textContent = 'Для внешних URL эквалайзер зависит от CORS сервера';
-      }
-
-      // Проверка HLS (.m3u8)
-      const isHls = /\.m3u8(\?|$)/i.test(playableSrc);
-      if (isHls && !mediaEl.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls();
-        hlsInstance.loadSource(playableSrc);
-        hlsInstance.attachMedia(mediaEl);
-      } else {
-        mediaEl.src = playableSrc;
-      }
-
-      // Переключение режима Аудио / Видео
-      setMediaMode(item.kind === 'video' ? 'video' : 'audio');
-      document.getElementById('toggle-video-mode-btn').classList.toggle('hidden', item.kind !== 'video');
-
-      // Обновляем UI карточки
-      document.getElementById('now-playing-title').textContent = item.title;
-      document.getElementById('now-playing-subtitle').textContent = item.subtitle;
-      document.getElementById('mini-title').textContent = item.title;
-      document.getElementById('mini-subtitle').textContent = item.subtitle;
-      document.getElementById('source-badge').textContent = item.source === 'local' ? 'Офлайн iPhone' : 'Поток / URL';
-      updateFavoriteButtonUI(item);
-
-      // Подгружаем пресет пропуска заставки для этого сериала/элемента, если сохранён
-      loadSkipPresetForItem(item);
-
-      // Проверка сохранённой позиции и автопропуска вступительной заставки
-      const savedSec = getSavedResumePosition(item.id);
-      const effectiveSkip = getEffectiveSkipConfig(item);
-      const resumeBanner = document.getElementById('resume-banner');
-
-      mediaEl.addEventListener('loadedmetadata', function onMeta() {
-        if (savedSec > 5 && state.autoResume && savedSec < mediaEl.duration - 3) {
-          mediaEl.currentTime = savedSec;
-        } else if (state.introSkip.enabled && effectiveSkip.mode === 'offset' && effectiveSkip.startSec > 0 && effectiveSkip.startSec < mediaEl.duration - 5) {
-          mediaEl.currentTime = effectiveSkip.startSec;
-          state.skipRuntime.introSkippedForId = item.id;
-          showToast(`Заставка пропущена (+${effectiveSkip.startSec}с)`);
-        }
-        mediaEl.removeEventListener('loadedmetadata', onMeta);
-      });
-
-      if (savedSec > 5 && !state.autoResume) {
-        document.getElementById('resume-time-label').textContent = formatTime(savedSec);
-        resumeBanner.classList.remove('hidden');
-      } else {
-        resumeBanner.classList.add('hidden');
-      }
-
-      // Подключаем Web Audio (для локальных файлов работает всегда)
-      if (item.source === 'local') {
-        ensureWebAudioPipeline();
-      }
-
-      mediaEl.playbackRate = state.playbackRate;
-
-      // Плавное нарастание громкости при активном Crossfade (если не активен таймер сна)
-      if (state.gapless && state.crossfadeSec > 0 && item.kind === 'audio' && !state.sleepTimer.endTime) {
-        mediaEl.volume = 0.05;
-        fadeVolumeTo(1.0, state.crossfadeSec * 500);
-      } else if (!state.sleepTimer.endTime) {
-        mediaEl.volume = 1.0;
-      }
-
-      try {
-        await mediaEl.play();
-        updateMediaSession(item);
-      } catch (err) {
-        console.warn('Autoplay prevented or stream error:', err);
-        updatePlayStateUI(false);
-      }
-
-      renderLibrary();
-      renderQueue();
-    }
-
-    // -------------------------------------------------------------------------
-    // 5.1 БЕСШОВНЫЙ ПЕРЕХОД (GAPLESS PRELOAD) И CROSSFADE
-    // -------------------------------------------------------------------------
-    function getNextQueueItem() {
-      if (!state.queue.length) return null;
-      if (state.repeat === 'one') return getCurrentItem();
-      if (state.shuffle && state.queue.length > 1) return null; // При случайном выборе предзагрузка непредсказуема
-      const nextIdx = state.currentIndex + 1;
-      if (nextIdx < state.queue.length) {
-        return state.items.find(i => i.id === state.queue[nextIdx]) || null;
-      }
-      if (state.repeat === 'all') {
-        return state.items.find(i => i.id === state.queue[0]) || null;
-      }
-      return null;
-    }
-
-    function clearPreloadCache() {
-      if (preloadHlsInstance) {
-        preloadHlsInstance.destroy();
-        preloadHlsInstance = null;
-      }
-      preloadEl.pause();
-      preloadEl.removeAttribute('src');
-      if (preloadedCache.objectUrl) {
-        URL.revokeObjectURL(preloadedCache.objectUrl);
-      }
-      preloadedCache = { itemId: null, objectUrl: null, ready: false };
-    }
-
-    async function preloadNextInQueue() {
-      if (!state.gapless) return;
-      const nextItem = getNextQueueItem();
-      if (!nextItem || preloadedCache.itemId === nextItem.id) return;
-
-      clearPreloadCache();
-      preloadedCache.itemId = nextItem.id;
-
-      try {
-        if (nextItem.source === 'local') {
-          const blob = await getBlobFromDB(nextItem.id);
-          if (!blob || preloadedCache.itemId !== nextItem.id) return;
-          const objUrl = URL.createObjectURL(blob);
-          preloadedCache.objectUrl = objUrl;
-          preloadEl.src = objUrl;
-          preloadEl.load();
-          preloadedCache.ready = true;
-        } else if (nextItem.url) {
-          if (/\.m3u8(\?|$)/i.test(nextItem.url) && !preloadEl.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
-            preloadHlsInstance = new Hls();
-            preloadHlsInstance.loadSource(nextItem.url);
-            preloadHlsInstance.attachMedia(preloadEl);
-          } else {
-            preloadEl.src = nextItem.url;
-            preloadEl.load();
-          }
-          preloadedCache.ready = true;
-        }
-      } catch (e) {
-        console.warn('Preload next failed:', e);
-      }
-    }
-
-    let volumeFadeRaf = null;
-    function fadeVolumeTo(targetVol, durationMs) {
-      if (volumeFadeRaf) cancelAnimationFrame(volumeFadeRaf);
-      const startVol = mediaEl.volume;
-      const startTime = performance.now();
-      function step(now) {
-        const progress = Math.min(1, (now - startTime) / Math.max(50, durationMs));
-        mediaEl.volume = startVol + (targetVol - startVol) * progress;
-        if (progress < 1) {
-          volumeFadeRaf = requestAnimationFrame(step);
-        }
-      }
-      volumeFadeRaf = requestAnimationFrame(step);
-    }
-
-    function toggleGaplessMode(forceState) {
-      state.gapless = typeof forceState === 'boolean' ? forceState : !state.gapless;
-      if (!state.gapless) clearPreloadCache();
-      saveSettings();
-      syncQueueAndSkipUI();
-      showToast(state.gapless ? 'Бесшовная очередь включена' : 'Автопереход / бесшовный режим выключен');
-    }
-
-    function setCrossfadeDuration(val) {
-      state.crossfadeSec = parseFloat(val) || 0;
-      document.getElementById('crossfade-val-label').textContent = state.crossfadeSec.toFixed(1) + ' сек';
-      saveSettings();
-    }
-
-    // -------------------------------------------------------------------------
-    // 5.2 УМНЫЙ ПРОПУСК ЗАСТАВОК И ТИТРОВ (INTRO / OUTRO AUTO-SKIP)
-    // -------------------------------------------------------------------------
-    function getSeriesPrefix(title) {
-      // Выделяем общее название сериала/подкаста до номера серии (S01E02, 1 серия, Ep 3, #4 и т.д.)
-      return String(title || '')
-        .replace(/\b(s\d+\s*e\d+|e\d+|ep\.?\s*\d+|серия\s*\d+|\d+\s*серия|выпуск\s*\d+|#\d+|\[\d+\]|\(\d+\)).*$/i, '')
-        .trim()
-        .toLowerCase();
-    }
-
-    function getEffectiveSkipConfig(item) {
-      if (!item) return state.introSkip;
-      if (state.introSkip.itemOverrides && state.introSkip.itemOverrides[item.id]) {
-        return { ...state.introSkip, ...state.introSkip.itemOverrides[item.id] };
-      }
-      const prefix = getSeriesPrefix(item.title);
-      if (prefix && state.introSkip.seriesPresets && state.introSkip.seriesPresets[prefix]) {
-        return { ...state.introSkip, ...state.introSkip.seriesPresets[prefix] };
-      }
-      return state.introSkip;
-    }
-
-    function loadSkipPresetForItem(item) {
-      const cfg = getEffectiveSkipConfig(item);
-      document.getElementById('skip-start-sec').value = cfg.startSec || 0;
-      document.getElementById('skip-outro-sec').value = cfg.outroSec || 0;
-      document.getElementById('skip-window-from').value = formatTime(cfg.windowFromSec || 0);
-      document.getElementById('skip-window-to').value = formatTime(cfg.windowToSec || 90);
-      setSkipMode(cfg.mode || 'offset', true);
-    }
-
-    function toggleAutoSkipIntro(forceState) {
-      state.introSkip.enabled = typeof forceState === 'boolean' ? forceState : !state.introSkip.enabled;
-      saveSettings();
-      syncQueueAndSkipUI();
-      showToast(state.introSkip.enabled ? 'Автопропуск заставок включён' : 'Автопропуск заставок выключен');
-    }
-
-    function setSkipMode(mode, silent = false) {
-      state.introSkip.mode = mode;
-      const isOffset = mode === 'offset';
-      document.getElementById('skip-offset-panel').classList.toggle('hidden', !isOffset);
-      document.getElementById('skip-window-panel').classList.toggle('hidden', isOffset);
-
-      const offsetBtn = document.getElementById('skip-mode-offset-btn');
-      const windowBtn = document.getElementById('skip-mode-window-btn');
-      offsetBtn.className = isOffset
-        ? 'py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition'
-        : 'py-1.5 rounded-lg text-xs font-medium text-slate-400 transition';
-      windowBtn.className = !isOffset
-        ? 'py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition'
-        : 'py-1.5 rounded-lg text-xs font-medium text-slate-400 transition';
-
-      if (!silent) {
-        saveSettings();
-        syncQueueAndSkipUI();
-      }
-    }
-
-    function parseTimeInput(str) {
-      const parts = String(str || '').trim().split(':').map(n => parseInt(n, 10) || 0);
-      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-      if (parts.length === 2) return parts[0] * 60 + parts[1];
-      return parts[0] || 0;
-    }
-
-    function captureCurrentToSkipWindow(bound) {
-      const cur = Math.floor(mediaEl.currentTime || 0);
-      if (bound === 'from') {
-        document.getElementById('skip-window-from').value = formatTime(cur);
-      } else {
-        document.getElementById('skip-window-to').value = formatTime(cur);
-      }
-      updateSkipSettingsFromUI();
-      showToast(`Метка зафиксирована: ${formatTime(cur)}`);
-    }
-
-    function updateSkipSettingsFromUI() {
-      state.introSkip.startSec = Math.max(0, parseInt(document.getElementById('skip-start-sec').value, 10) || 0);
-      state.introSkip.outroSec = Math.max(0, parseInt(document.getElementById('skip-outro-sec').value, 10) || 0);
-      state.introSkip.windowFromSec = parseTimeInput(document.getElementById('skip-window-from').value);
-      state.introSkip.windowToSec = parseTimeInput(document.getElementById('skip-window-to').value);
-      state.introSkip.smartDetect = document.getElementById('smart-black-silence-toggle').checked;
-      saveSettings();
-      syncQueueAndSkipUI();
-    }
-
-    function applySkipPreset(startSec, outroSec) {
-      setSkipMode('offset', true);
-      document.getElementById('skip-start-sec').value = startSec;
-      document.getElementById('skip-outro-sec').value = outroSec;
-      if (startSec > 0 || outroSec > 0) {
-        state.introSkip.enabled = true;
-      }
-      updateSkipSettingsFromUI();
-      showToast(startSec || outroSec ? `Пресет: старт ${startSec}с, титры за ${outroSec}с` : 'Тайминги пропуска сброшены');
-    }
-
-    function saveSkipPresetForCurrentSeries() {
-      const current = getCurrentItem();
-      if (!current) {
-        showToast('Сначала откройте серию или видео');
-        return;
-      }
-      updateSkipSettingsFromUI();
-      const prefix = getSeriesPrefix(current.title) || current.id;
-      state.introSkip.seriesPresets[prefix] = {
-        mode: state.introSkip.mode,
-        startSec: state.introSkip.startSec,
-        outroSec: state.introSkip.outroSec,
-        windowFromSec: state.introSkip.windowFromSec,
-        windowToSec: state.introSkip.windowToSec
       };
-      saveSettings();
-      showToast(`Тайминги сохранены для серии «${prefix}»`);
-    }
 
-    function applySkipToEntireQueue() {
-      if (!state.queue.length) {
-        showToast('Очередь пуста');
-        return;
-      }
-      updateSkipSettingsFromUI();
-      const snap = {
-        mode: state.introSkip.mode,
-        startSec: state.introSkip.startSec,
-        outroSec: state.introSkip.outroSec,
-        windowFromSec: state.introSkip.windowFromSec,
-        windowToSec: state.introSkip.windowToSec
-      };
-      state.queue.forEach(id => {
-        state.introSkip.itemOverrides[id] = { ...snap };
-      });
-      state.introSkip.enabled = true;
-      saveSettings();
-      syncQueueAndSkipUI();
-      showToast(`Настройки пропуска применены к ${state.queue.length} элементам очереди`);
-    }
+      let db = null;
+      let activeObjectUrl = null;
+      let introSkippedForCurrent = false;
 
-    function triggerManualIntroSkip() {
-      const current = getCurrentItem();
-      if (!current || !isFinite(mediaEl.duration)) return;
-      const cfg = getEffectiveSkipConfig(current);
+      const videoEl = document.getElementById("videoEl");
+      const audioEl = new Audio();
+      audioEl.preload = "metadata";
 
-      if (cfg.mode === 'window' && cfg.windowToSec > mediaEl.currentTime) {
-        mediaEl.currentTime = Math.min(mediaEl.duration - 1, cfg.windowToSec);
-      } else if (cfg.startSec > mediaEl.currentTime) {
-        mediaEl.currentTime = Math.min(mediaEl.duration - 1, cfg.startSec);
-      } else {
-        skipSeconds(85);
-      }
-      state.skipRuntime.introSkippedForId = current.id;
-      updateManualSkipButtons(false);
-      showToast('Заставка пропущена ⏭');
-    }
-
-    function updateManualSkipButtons(visible) {
-      document.getElementById('manual-skip-intro-video').classList.toggle('hidden', !visible);
-      document.getElementById('manual-skip-intro-audio').classList.toggle('hidden', !visible);
-    }
-
-    function checkSmartBlackAndSilence(currentItem, cur, dur) {
-      if (!state.introSkip.smartDetect || !state.introSkip.enabled) return;
-      if (Date.now() - state.skipRuntime.smartLastJumpAt < 8000) return;
-
-      // Проверяем только в первые 2.5 минуты (зона заставки) или в последние 2 минуты (зона титров)
-      const inIntroZone = cur > 8 && cur < 150 && state.skipRuntime.introSkippedForId !== currentItem.id;
-      const inOutroZone = dur > 180 && (dur - cur) < 120 && (dur - cur) > 6 && state.skipRuntime.outroTriggeredForId !== currentItem.id;
-      if (!inIntroZone && !inOutroZone) return;
-
-      let isSilent = false;
-      if (analyserNode && webAudioConnected) {
-        const freq = new Uint8Array(analyserNode.frequencyBinCount);
-        analyserNode.getByteFrequencyData(freq);
-        const avg = freq.reduce((a, b) => a + b, 0) / freq.length;
-        isSilent = avg < 3;
+      function getMediaEl() {
+        const cur = state.items.find((x) => x.id === state.currentId);
+        return cur && cur.kind === "video" ? videoEl : audioEl;
       }
 
-      let isBlackFrame = false;
-      if (currentItem.kind === 'video' && mediaEl.videoWidth > 0) {
+      function setStatus(msg) {
+        const el = document.getElementById("statusNote");
+        if (el) el.textContent = msg || "";
+      }
+
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+
+      function loadMeta() {
         try {
-          frameProbeCtx.drawImage(mediaEl, 0, 0, frameProbeCanvas.width, frameProbeCanvas.height);
-          const pixels = frameProbeCtx.getImageData(0, 0, frameProbeCanvas.width, frameProbeCanvas.height).data;
-          let lumaSum = 0;
-          for (let i = 0; i < pixels.length; i += 4) {
-            lumaSum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-          }
-          const avgLuma = lumaSum / (pixels.length / 4);
-          isBlackFrame = avgLuma < 10;
+          const raw = localStorage.getItem("aura_glass_meta_v1");
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items)) state.items = parsed.items;
+          if (Array.isArray(parsed.queue)) state.queue = parsed.queue;
+          if (parsed.currentId) state.currentId = parsed.currentId;
+          if (parsed.positions) state.positions = parsed.positions;
+          if (parsed.skip) state.skip = Object.assign({}, state.skip, parsed.skip);
+          if (parsed.settings) state.settings = Object.assign({}, state.settings, parsed.settings);
+        } catch (e) {
+          // Игнорируем ошибки приватного режима / хранилища
+        }
+      }
+
+      function saveMeta() {
+        try {
+          const lightItems = state.items.map((it) => ({
+            id: it.id,
+            title: it.title,
+            kind: it.kind,
+            sourceType: it.sourceType,
+            url: it.url || null,
+            size: it.size || 0
+          }));
+          localStorage.setItem(
+            "aura_glass_meta_v1",
+            JSON.stringify({
+              items: lightItems,
+              queue: state.queue,
+              currentId: state.currentId,
+              positions: state.positions,
+              skip: state.skip,
+              settings: state.settings
+            })
+          );
         } catch (e) {}
       }
 
-      if ((currentItem.kind === 'video' && isBlackFrame && isSilent) || (currentItem.kind === 'audio' && isSilent)) {
-        state.skipRuntime.smartLastJumpAt = Date.now();
-        if (inIntroZone) {
-          state.skipRuntime.introSkippedForId = currentItem.id;
-          mediaEl.currentTime = Math.min(dur - 2, cur + 15);
-          showToast('Умный детектор: переход к основному контенту');
-        } else if (inOutroZone && state.gapless) {
-          state.skipRuntime.outroTriggeredForId = currentItem.id;
-          showToast('Умный детектор: титры пропущены ⏭');
-          playNext();
-        }
-      }
-    }
-
-    function syncQueueAndSkipUI() {
-      // Синхронизация UI бесшовного режима
-      const gapCb = document.getElementById('gapless-toggle-checkbox');
-      if (gapCb) gapCb.checked = state.gapless;
-
-      const cfSlider = document.getElementById('crossfade-slider');
-      const cfLabel = document.getElementById('crossfade-val-label');
-      if (cfSlider) cfSlider.value = state.crossfadeSec;
-      if (cfLabel) cfLabel.textContent = state.crossfadeSec.toFixed(1) + ' сек';
-
-      const qGapSub = document.getElementById('quick-gapless-sub');
-      const qGapDot = document.getElementById('quick-gapless-dot');
-      if (qGapSub) qGapSub.textContent = state.gapless ? (state.crossfadeSec > 0 ? `Вкл • Crossfade ${state.crossfadeSec}с` : 'Вкл • Предзагрузка') : 'Выкл • Обычный';
-      if (qGapDot) {
-        qGapDot.className = state.gapless
-          ? 'w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0'
-          : 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+      function initDB() {
+        return new Promise((resolve) => {
+          try {
+            if (!("indexedDB" in window)) return resolve(null);
+            const req = indexedDB.open("AuraGlassMediaDB", 1);
+            req.onupgradeneeded = () => {
+              const database = req.result;
+              if (!database.objectStoreNames.contains("blobs")) {
+                database.createObjectStore("blobs", { keyPath: "id" });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
       }
 
-      // Синхронизация UI пропуска заставок
-      const skipCb = document.getElementById('autoskip-main-toggle');
-      if (skipCb) skipCb.checked = state.introSkip.enabled;
-      const smartCb = document.getElementById('smart-black-silence-toggle');
-      if (smartCb) smartCb.checked = !!state.introSkip.smartDetect;
-
-      const qSkipSub = document.getElementById('quick-skip-sub');
-      const qSkipDot = document.getElementById('quick-skip-dot');
-      if (qSkipSub) {
-        if (!state.introSkip.enabled) {
-          qSkipSub.textContent = 'Выкл • Настроить';
-        } else if (state.introSkip.mode === 'window') {
-          qSkipSub.textContent = `Окно ${formatTime(state.introSkip.windowFromSec)}–${formatTime(state.introSkip.windowToSec)}`;
-        } else {
-          qSkipSub.textContent = `Вкл • +${state.introSkip.startSec}с / -${state.introSkip.outroSec}с`;
-        }
+      function putBlob(id, file) {
+        return new Promise((resolve) => {
+          if (!db) return resolve(false);
+          try {
+            const tx = db.transaction("blobs", "readwrite");
+            tx.objectStore("blobs").put({ id, blob: file });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
       }
-      if (qSkipDot) {
-        qSkipDot.className = state.introSkip.enabled
-          ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] shrink-0'
-          : 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+
+      function getBlob(id) {
+        return new Promise((resolve) => {
+          if (!db) return resolve(null);
+          try {
+            const tx = db.transaction("blobs", "readonly");
+            const req = tx.objectStore("blobs").get(id);
+            req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
       }
-    }
 
-    function toggleAutoResumeSetting(checked) {
-      state.autoResume = checked;
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        autoResume: state.autoResume,
-        eqGains: state.eqGains
-      }));
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. ИМПОРТ ЛОКАЛЬНЫХ ФАЙЛОВ И СЕТЕВЫХ ПОТОКОВ
-    // -------------------------------------------------------------------------
-    function triggerLocalFilePicker() {
-      document.getElementById('local-file-input').click();
-    }
-
-    async function handleLocalFilesSelected(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-
-      showToast(`Сохраняю файлов: ${files.length}...`);
-      let firstAddedId = null;
-
-      for (const file of files) {
-        const id = 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-        const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
-        const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
-
+      function deleteBlob(id) {
+        if (!db) return;
         try {
-          await saveBlobToDB(id, file);
+          const tx = db.transaction("blobs", "readwrite");
+          tx.objectStore("blobs").delete(id);
+        } catch (e) {}
+      }
+
+      function switchView(name) {
+        document.querySelectorAll(".view").forEach((v) => {
+          v.classList.toggle("active", v.id === "view-" + name);
+        });
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.view === name);
+        });
+      }
+
+      function syncUIInputs() {
+        document.getElementById("autoSkipEnabled").checked = Boolean(state.skip.autoSkip);
+        document.getElementById("autoNextOutroEnabled").checked = Boolean(state.skip.autoNextOutro);
+        document.getElementById("introStartSec").value = state.skip.introStart;
+        document.getElementById("introEndSec").value = state.skip.introEnd;
+        document.getElementById("outroLeadSec").value = state.skip.outroLead;
+        document.getElementById("autoSkipQuickBtn").textContent =
+          "Авто-скип: " + (state.skip.autoSkip ? "ВКЛ" : "ВЫКЛ");
+
+        document.getElementById("speedSelect").value = String(state.settings.speed || 1);
+        document.getElementById("rememberPosCheck").checked = Boolean(state.settings.rememberPos);
+        document.getElementById("continuousCheck").checked = Boolean(state.settings.continuous);
+        document.getElementById("crossfadeRange").value = String(state.settings.crossfade ?? 2);
+        document.getElementById("crossfadeVal").textContent = String(state.settings.crossfade ?? 2);
+      }
+
+      function renderLibrary() {
+        const list = document.getElementById("libraryList");
+        list.innerHTML = "";
+        if (!state.items.length) {
+          list.innerHTML = '<div class="item"><div class="item-meta">Пока пусто. Нажми «+ Файлы» или «+ URL».</div></div>';
+          return;
+        }
+        state.items.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "item" + (item.id === state.currentId ? " playing" : "");
+
+          const info = document.createElement("div");
+          info.className = "item-info";
+          info.innerHTML =
+            '<div class="item-name">' + escapeHtml(item.title) + "</div>" +
+            '<div class="item-meta">' + (item.kind === "video" ? "Видео" : "Аудио") +
+            " · " + (item.sourceType === "local" ? "Офлайн" : "Ссылка") + "</div>";
+          info.addEventListener("click", () => playItem(item.id, true));
+
+          const actions = document.createElement("div");
+          actions.className = "item-actions";
+
+          const qBtn = document.createElement("button");
+          qBtn.className = "btn btn-sm";
+          qBtn.type = "button";
+          qBtn.textContent = "+ Очередь";
+          qBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.queue.push(item.id);
+            saveMeta();
+            renderQueue();
+            setStatus("Добавлено в очередь: " + item.title);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-sm";
+          delBtn.type = "button";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.items = state.items.filter((x) => x.id !== item.id);
+            state.queue = state.queue.filter((id) => id !== item.id);
+            if (item.sourceType === "local") deleteBlob(item.id);
+            saveMeta();
+            renderLibrary();
+            renderQueue();
+          });
+
+          actions.appendChild(qBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(info);
+          row.appendChild(actions);
+          list.appendChild(row);
+        });
+      }
+
+      function renderQueue() {
+        const list = document.getElementById("queueList");
+        list.innerHTML = "";
+        if (!state.queue.length) {
+          list.innerHTML = '<div class="item"><div class="item-meta">Очередь пуста.</div></div>';
+          return;
+        }
+        state.queue.forEach((id, idx) => {
+          const item = state.items.find((x) => x.id === id);
+          if (!item) return;
+          const row = document.createElement("div");
+          row.className = "item" + (item.id === state.currentId ? " playing" : "");
+
+          const info = document.createElement("div");
+          info.className = "item-info";
+          info.innerHTML =
+            '<div class="item-name">' + (idx + 1) + ". " + escapeHtml(item.title) + "</div>" +
+            '<div class="item-meta">' + (item.kind === "video" ? "Видео" : "Аудио") + "</div>";
+          info.addEventListener("click", () => playItem(item.id, true));
+
+          const actions = document.createElement("div");
+          actions.className = "item-actions";
+
+          const upBtn = document.createElement("button");
+          upBtn.className = "btn btn-sm";
+          upBtn.type = "button";
+          upBtn.textContent = "↑";
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener("click", () => {
+            const tmp = state.queue[idx - 1];
+            state.queue[idx - 1] = state.queue[idx];
+            state.queue[idx] = tmp;
+            saveMeta();
+            renderQueue();
+          });
+
+          const dnBtn = document.createElement("button");
+          dnBtn.className = "btn btn-sm";
+          dnBtn.type = "button";
+          dnBtn.textContent = "↓";
+          dnBtn.disabled = idx === state.queue.length - 1;
+          dnBtn.addEventListener("click", () => {
+            const tmp = state.queue[idx + 1];
+            state.queue[idx + 1] = state.queue[idx];
+            state.queue[idx] = tmp;
+            saveMeta();
+            renderQueue();
+          });
+
+          const rmBtn = document.createElement("button");
+          rmBtn.className = "btn btn-sm";
+          rmBtn.type = "button";
+          rmBtn.textContent = "✕";
+          rmBtn.addEventListener("click", () => {
+            state.queue.splice(idx, 1);
+            saveMeta();
+            renderQueue();
+          });
+
+          actions.appendChild(upBtn);
+          actions.appendChild(dnBtn);
+          actions.appendChild(rmBtn);
+          row.appendChild(info);
+          row.appendChild(actions);
+          list.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function playItem(id, autoPlay) {
+        const item = state.items.find((x) => x.id === id);
+        if (!item) return;
+
+        state.currentId = id;
+        introSkippedForCurrent = false;
+        saveMeta();
+        renderLibrary();
+        renderQueue();
+
+        document.getElementById("nowTitle").textContent = item.title;
+        document.getElementById("nowSub").textContent =
+          (item.kind === "video" ? "Видео" : "Аудио") +
+          " · " + (item.sourceType === "local" ? "Локальный файл" : "Сетевой источник");
+
+        videoEl.pause();
+        audioEl.pause();
+
+        if (activeObjectUrl) {
+          try { URL.revokeObjectURL(activeObjectUrl); } catch (e) {}
+          activeObjectUrl = null;
+        }
+
+        let src = item.url || "";
+        if (item.sourceType === "local") {
+          const blob = await getBlob(item.id);
+          if (!blob) {
+            setStatus("Файл не найден в локальном хранилище. Добавь его заново.");
+            return;
+          }
+          activeObjectUrl = URL.createObjectURL(blob);
+          src = activeObjectUrl;
+        }
+
+        const isVideo = item.kind === "video";
+        videoEl.classList.toggle("hidden-media", !isVideo);
+        document.getElementById("coverBox").style.display = isVideo ? "none" : "block";
+
+        const activeEl = isVideo ? videoEl : audioEl;
+        activeEl.src = src;
+        activeEl.playbackRate = Number(state.settings.speed || 1);
+
+        const savedPos = state.settings.rememberPos ? Number(state.positions[item.id] || 0) : 0;
+        if (savedPos > 0) {
+          activeEl.addEventListener(
+            "loadedmetadata",
+            () => {
+              if (Number.isFinite(activeEl.duration) && savedPos < activeEl.duration - 2) {
+                activeEl.currentTime = savedPos;
+              }
+            },
+            { once: true }
+          );
+        }
+
+        if (autoPlay) {
+          try {
+            await activeEl.play();
+            document.getElementById("playPauseBtn").textContent = "❚❚";
+            setStatus("");
+          } catch (e) {
+            document.getElementById("playPauseBtn").textContent = "▶";
+            setStatus("Нажми ▶ для запуска воспроизведения.");
+          }
+        }
+      }
+
+      function playNextInQueue() {
+        if (!state.queue.length) {
+          if (state.items.length) {
+            const idx = state.items.findIndex((x) => x.id === state.currentId);
+            const next = state.items[(idx + 1) % state.items.length];
+            if (next) playItem(next.id, true);
+          }
+          return;
+        }
+        const qIdx = state.queue.indexOf(state.currentId);
+        const nextId = state.queue[(qIdx + 1) % state.queue.length];
+        if (nextId) playItem(nextId, true);
+      }
+
+      function playPrevInQueue() {
+        if (state.queue.length) {
+          const qIdx = state.queue.indexOf(state.currentId);
+          const prevId = state.queue[(qIdx - 1 + state.queue.length) % state.queue.length];
+          if (prevId) playItem(prevId, true);
+        }
+      }
+
+      function attachMediaEvents(el) {
+        el.addEventListener("timeupdate", () => {
+          if (el !== getMediaEl()) return;
+          const cur = el.currentTime || 0;
+          const dur = Number.isFinite(el.duration) ? el.duration : 0;
+
+          document.getElementById("curTime").textContent = fmtTime(cur);
+          document.getElementById("durTime").textContent = fmtTime(dur);
+          const bar = document.getElementById("seekBar");
+          if (dur > 0 && document.activeElement !== bar) {
+            bar.value = String((cur / dur) * 100);
+          }
+
+          if (state.currentId && state.settings.rememberPos && cur > 1) {
+            state.positions[state.currentId] = Math.floor(cur);
+          }
+
+          const startS = Number(state.skip.introStart || 0);
+          const endS = Number(state.skip.introEnd || 0);
+          const inIntroWindow = endS > startS && cur >= startS && cur < endS;
+          document.getElementById("skipIntroBtn").style.display = inIntroWindow ? "inline-flex" : "none";
+
+          if (state.skip.autoSkip && inIntroWindow && !introSkippedForCurrent) {
+            introSkippedForCurrent = true;
+            el.currentTime = endS;
+          }
+
+          const lead = Number(state.skip.outroLead || 0);
+          if (state.skip.autoNextOutro && lead > 0 && dur > lead + 2 && cur >= dur - lead) {
+            playNextInQueue();
+          }
+        });
+
+        el.addEventListener("ended", () => {
+          if (el !== getMediaEl()) return;
+          document.getElementById("playPauseBtn").textContent = "▶";
+          if (state.settings.continuous) {
+            playNextInQueue();
+          }
+        });
+      }
+
+      attachMediaEvents(videoEl);
+      attachMediaEvents(audioEl);
+
+      // Навигация по вкладкам
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+
+      // Кнопки плеера
+      document.getElementById("playPauseBtn").addEventListener("click", async () => {
+        if (!state.currentId) {
+          if (state.items.length) await playItem(state.items[0].id, true);
+          else setStatus("Сначала добавь файл или ссылку.");
+          return;
+        }
+        const el = getMediaEl();
+        if (el.paused) {
+          try {
+            await el.play();
+            document.getElementById("playPauseBtn").textContent = "❚❚";
+          } catch (e) {
+            setStatus("Не удалось запустить файл.");
+          }
+        } else {
+          el.pause();
+          document.getElementById("playPauseBtn").textContent = "▶";
+        }
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", playNextInQueue);
+      document.getElementById("prevBtn").addEventListener("click", playPrevInQueue);
+
+      document.getElementById("seekBar").addEventListener("input", (e) => {
+        const el = getMediaEl();
+        const dur = Number.isFinite(el.duration) ? el.duration : 0;
+        if (dur > 0) {
+          el.currentTime = (Number(e.target.value) / 100) * dur;
+        }
+      });
+
+      document.getElementById("skipIntroBtn").addEventListener("click", () => {
+        const el = getMediaEl();
+        const endS = Number(state.skip.introEnd || 0);
+        if (endS > 0) el.currentTime = endS;
+      });
+
+      document.getElementById("autoSkipQuickBtn").addEventListener("click", () => {
+        state.skip.autoSkip = !state.skip.autoSkip;
+        saveMeta();
+        syncUIInputs();
+      });
+
+      // Загрузка файлов
+      const fileInput = document.getElementById("fileInput");
+      document.getElementById("pickFilesBtn").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          const id = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const isVid = f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
           const item = {
             id,
-            title: cleanTitle,
-            subtitle: `Офлайн • ${formatBytes(file.size)}`,
-            kind: isVideo ? 'video' : 'audio',
-            source: 'local',
-            size: file.size,
-            mime: file.type || (isVideo ? 'video/mp4' : 'audio/mpeg'),
-            favorite: false,
-            addedAt: Date.now()
+            title: f.name.replace(/\.[^.]+$/, ""),
+            kind: isVid ? "video" : "audio",
+            sourceType: "local",
+            size: f.size
           };
-          state.items.unshift(item);
-          if (!firstAddedId) firstAddedId = id;
-        } catch (err) {
-          console.error('Failed to save file to IndexedDB:', err);
-          showToast('Ошибка сохранения: проверьте свободную память');
+          await putBlob(id, f);
+          state.items.push(item);
+          state.queue.push(id);
         }
-      }
-
-      event.target.value = '';
-      state.queue = state.items.map(i => i.id);
-      persistMetadata();
-      renderLibrary();
-      renderQueue();
-      showToast(`Добавлено в офлайн-базу: ${files.length}`);
-
-      if (state.currentIndex === -1 && firstAddedId) {
-        playItemById(firstAddedId);
-      }
-    }
-
-    function openAddModal() {
-      toggleModal('add-modal', true);
-    }
-
-    function openStreamModal() {
-      toggleModal('add-modal', true);
-      setTimeout(() => document.getElementById('stream-url-input').focus(), 120);
-    }
-
-    function addStreamItem() {
-      const titleInput = document.getElementById('stream-title-input');
-      const urlInput = document.getElementById('stream-url-input');
-      const typeSelect = document.getElementById('stream-type-select');
-
-      const url = urlInput.value.trim();
-      if (!url) {
-        showToast('Введите корректную ссылку на поток или файл');
-        return;
-      }
-
-      const inferredVideo = typeSelect.value === 'video' || /\.(mp4|m3u8|mov|webm)(\?|$)/i.test(url);
-      const title = titleInput.value.trim() || url.split('/').pop().split('?')[0] || 'Сетевой поток';
-      const id = 'str_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-
-      const item = {
-        id,
-        title,
-        subtitle: inferredVideo ? 'Видеопоток / URL' : 'Аудиопоток / URL',
-        kind: inferredVideo ? 'video' : 'audio',
-        source: 'stream',
-        url,
-        favorite: false,
-        addedAt: Date.now()
-      };
-
-      state.items.unshift(item);
-      state.queue = state.items.map(i => i.id);
-      persistMetadata();
-      renderLibrary();
-      renderQueue();
-
-      titleInput.value = '';
-      urlInput.value = '';
-      toggleModal('add-modal', false);
-      showToast('Ссылка добавлена в медиатеку');
-
-      if (state.currentIndex === -1) {
-        playItemById(id);
-      }
-    }
-
-    async function deleteItem(id, event) {
-      if (event) event.stopPropagation();
-      const idx = state.items.findIndex(i => i.id === id);
-      if (idx === -1) return;
-
-      const item = state.items[idx];
-      if (item.source === 'local') {
-        await deleteBlobFromDB(id);
-      }
-
-      state.items.splice(idx, 1);
-      state.playlists.forEach(pl => {
-        pl.itemIds = pl.itemIds.filter(itemId => itemId !== id);
+        fileInput.value = "";
+        saveMeta();
+        renderLibrary();
+        renderQueue();
+        if (!state.currentId && state.items.length) {
+          playItem(state.items[0].id, false);
+        }
+        setStatus("Добавлено файлов: " + files.length);
       });
-      state.queue = state.queue.filter(qId => qId !== id);
 
-      persistMetadata();
-      renderLibrary();
-      renderPlaylists();
-      renderQueue();
-      showToast('Удалено из медиатеки');
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. ВОСПРОИЗВЕДЕНИЕ АУДИО / ВИДЕО + HLS + WEB AUDIO API
-    // -------------------------------------------------------------------------
-    function ensureWebAudioPipeline() {
-      if (webAudioConnected) {
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-        return;
-      }
-
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-
-        audioCtx = new AudioContextClass();
-        mediaSourceNode = audioCtx.createMediaElementSource(mediaEl);
-        analyserNode = audioCtx.createAnalyser();
-        analyserNode.fftSize = 64;
-        analyserNode.smoothingTimeConstant = 0.82;
-
-        const freqs = [60, 230, 910, 3600, 14000];
-        eqFilters = freqs.map((freq, idx) => {
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = idx === 0 ? 'lowshelf' : (idx === freqs.length - 1 ? 'highshelf' : 'peaking');
-          filter.frequency.value = freq;
-          filter.Q.value = 1.0;
-          filter.gain.value = state.eqGains[idx] || 0;
-          return filter;
+      // Модалка URL
+      const urlModal = document.getElementById("urlModal");
+      document.getElementById("openUrlModalBtn").addEventListener("click", () => urlModal.classList.add("open"));
+      document.getElementById("closeUrlModalBtn").addEventListener("click", () => urlModal.classList.remove("open"));
+      document.getElementById("saveUrlBtn").addEventListener("click", () => {
+        const url = document.getElementById("urlSrcInput").value.trim();
+        if (!url) return;
+        const rawTitle = document.getElementById("urlTitleInput").value.trim();
+        const kindSel = document.getElementById("urlKindSelect").value;
+        const kind =
+          kindSel === "auto"
+            ? /\.(mp4|mov|m4v|webm|m3u8)($|\?)/i.test(url) ? "video" : "audio"
+            : kindSel;
+        const id = "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        state.items.push({
+          id,
+          title: rawTitle || url.split("/").pop() || "Поток",
+          kind,
+          sourceType: "url",
+          url
         });
-
-        let prevNode = mediaSourceNode;
-        eqFilters.forEach(f => {
-          prevNode.connect(f);
-          prevNode = f;
-        });
-        prevNode.connect(analyserNode);
-        analyserNode.connect(audioCtx.destination);
-        webAudioConnected = true;
-      } catch (err) {
-        console.warn('Web Audio API pipeline skipped:', err);
-      }
-    }
-
-    async function playItemById(id) {
-      const qIdx = state.queue.indexOf(id);
-      if (qIdx !== -1) {
-        state.currentIndex = qIdx;
-      } else {
-        state.queue = state.items.map(i => i.id);
-        state.currentIndex = state.queue.indexOf(id);
-      }
-
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-
-      // Сброс A-B повтора при смене трека
-      clearABLoop(true);
-
-      // Очищаем предыдущий Blob URL и HLS
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-
-      // Настраиваем CORS: для локальных Blob он не нужен, для внешних URL пробуем без crossOrigin,
-      // чтобы не блокировать воспроизведение серверов без CORS-заголовков
-      mediaEl.removeAttribute('crossorigin');
-
-      let playableSrc = '';
-      if (item.source === 'local') {
-        const blob = await getBlobFromDB(item.id);
-        if (!blob) {
-          showToast('Файл не найден в базе браузера');
-          return;
-        }
-        currentObjectUrl = URL.createObjectURL(blob);
-        playableSrc = currentObjectUrl;
-        document.getElementById('eq-status-note').textContent = 'Эквалайзер активен (офлайн-файл)';
-      } else {
-        playableSrc = item.url;
-        document.getElementById('eq-status-note').textContent = 'Для внешних URL эквалайзер зависит от CORS сервера';
-      }
-
-      // Проверка HLS (.m3u8)
-      const isHls = /\.m3u8(\?|$)/i.test(playableSrc);
-      if (isHls && !mediaEl.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls();
-        hlsInstance.loadSource(playableSrc);
-        hlsInstance.attachMedia(mediaEl);
-      } else {
-        mediaEl.src = playableSrc;
-      }
-
-      // Переключение режима Аудио / Видео
-      setMediaMode(item.kind === 'video' ? 'video' : 'audio');
-      document.getElementById('toggle-video-mode-btn').classList.toggle('hidden', item.kind !== 'video');
-
-      // Обновляем UI карточки
-      document.getElementById('now-playing-title').textContent = item.title;
-      document.getElementById('now-playing-subtitle').textContent = item.subtitle;
-      document.getElementById('mini-title').textContent = item.title;
-      document.getElementById('mini-subtitle').textContent = item.subtitle;
-      document.getElementById('source-badge').textContent = item.source === 'local' ? 'Офлайн iPhone' : 'Поток / URL';
-      updateFavoriteButtonUI(item);
-
-      // Проверка сохранённой позиции
-      const savedSec = getSavedResumePosition(item.id);
-      const resumeBanner = document.getElementById('resume-banner');
-      if (savedSec > 5) {
-        if (state.autoResume) {
-          mediaEl.addEventListener('loadedmetadata', function onMeta() {
-            if (savedSec < mediaEl.duration - 3) {
-              mediaEl.currentTime = savedSec;
-            }
-            mediaEl.removeEventListener('loadedmetadata', onMeta);
-          });
-          resumeBanner.classList.add('hidden');
-        } else {
-          document.getElementById('resume-time-label').textContent = formatTime(savedSec);
-          resumeBanner.classList.remove('hidden');
-        }
-      } else {
-        resumeBanner.classList.add('hidden');
-      }
-
-      // Подключаем Web Audio (для локальных файлов работает всегда)
-      if (item.source === 'local') {
-        ensureWebAudioPipeline();
-      }
-
-      mediaEl.playbackRate = state.playbackRate;
-
-      try {
-        await mediaEl.play();
-        updateMediaSession(item);
-      } catch (err) {
-        console.warn('Autoplay prevented or stream error:', err);
-        updatePlayStateUI(false);
-      }
-
-      renderLibrary();
-      renderQueue();
-    }
-
-    function togglePlayPause() {
-      if (!mediaEl.src && state.items.length > 0) {
-        playItemById(state.items[0].id);
-        return;
-      }
-      if (!mediaEl.src) {
-        openAddModal();
-        return;
-      }
-
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-
-      if (mediaEl.paused) {
-        mediaEl.play().catch(() => showToast('Не удалось запустить воспроизведение'));
-      } else {
-        mediaEl.pause();
-      }
-    }
-
-    function playNext() {
-      if (!state.queue.length) return;
-      if (state.shuffle && state.queue.length > 1) {
-        let nextIdx = state.currentIndex;
-        while (nextIdx === state.currentIndex) {
-          nextIdx = Math.floor(Math.random() * state.queue.length);
-        }
-        playItemById(state.queue[nextIdx]);
-        return;
-      }
-      const nextIdx = state.currentIndex + 1;
-      if (nextIdx < state.queue.length) {
-        playItemById(state.queue[nextIdx]);
-      } else if (state.repeat === 'all') {
-        playItemById(state.queue[0]);
-      } else {
-        mediaEl.pause();
-      }
-    }
-
-    function playPrevious() {
-      if (!state.queue.length) return;
-      if (mediaEl.currentTime > 4) {
-        mediaEl.currentTime = 0;
-        return;
-      }
-      const prevIdx = state.currentIndex - 1;
-      if (prevIdx >= 0) {
-        playItemById(state.queue[prevIdx]);
-      } else if (state.repeat === 'all') {
-        playItemById(state.queue[state.queue.length - 1]);
-      } else {
-        mediaEl.currentTime = 0;
-      }
-    }
-
-    function skipSeconds(delta) {
-      if (!isFinite(mediaEl.duration)) return;
-      mediaEl.currentTime = Math.max(0, Math.min(mediaEl.duration, mediaEl.currentTime + delta));
-    }
-
-    function toggleShuffle() {
-      state.shuffle = !state.shuffle;
-      const btn = document.getElementById('shuffle-btn');
-      btn.classList.toggle('text-sky-300', state.shuffle);
-      btn.classList.toggle('text-slate-400', !state.shuffle);
-      showToast(state.shuffle ? 'Перемешивание включено' : 'Перемешивание выключено');
-    }
-
-    function cycleRepeat() {
-      const order = ['off', 'all', 'one'];
-      state.repeat = order[(order.indexOf(state.repeat) + 1) % order.length];
-      const btn = document.getElementById('repeat-btn');
-      const dot = document.getElementById('repeat-one-dot');
-
-      btn.classList.toggle('text-sky-300', state.repeat !== 'off');
-      btn.classList.toggle('text-slate-400', state.repeat === 'off');
-      dot.classList.toggle('hidden', state.repeat !== 'one');
-
-      const labels = { off: 'Повтор выключен', all: 'Повтор всего списка', one: 'Повтор текущего трека' };
-      showToast(labels[state.repeat]);
-    }
-
-    function setMediaMode(mode) {
-      state.mediaMode = mode;
-      const audioBox = document.getElementById('audio-visual-box');
-      const videoBox = document.getElementById('video-visual-box');
-      const stage = document.getElementById('media-stage');
-
-      if (mode === 'video') {
-        audioBox.classList.add('hidden');
-        videoBox.classList.remove('hidden');
-        stage.classList.remove('audio-mode');
-      } else {
-        videoBox.classList.add('hidden');
-        audioBox.classList.remove('hidden');
-        stage.classList.add('audio-mode');
-      }
-    }
-
-    function togglePiP() {
-      if (document.pictureInPictureElement) {
-        document.exitPictureInPicture().catch(() => {});
-      } else if (mediaEl.requestPictureInPicture) {
-        mediaEl.requestPictureInPicture().catch(() => showToast('PiP недоступен для этого видео'));
-      } else if (mediaEl.webkitSetPresentationMode) {
-        mediaEl.webkitSetPresentationMode('picture-in-picture');
-      }
-    }
-
-    function toggleVideoFullscreen() {
-      if (mediaEl.webkitEnterFullscreen) {
-        mediaEl.webkitEnterFullscreen();
-      } else if (mediaEl.requestFullscreen) {
-        mediaEl.requestFullscreen();
-      }
-    }
-
-    function applySavedResume() {
-      const item = getCurrentItem();
-      if (!item) return;
-      const sec = getSavedResumePosition(item.id);
-      if (sec > 0 && isFinite(mediaEl.duration)) {
-        mediaEl.currentTime = Math.min(sec, mediaEl.duration - 1);
-      }
-      document.getElementById('resume-banner').classList.add('hidden');
-    }
-
-    function dismissResumeBanner() {
-      document.getElementById('resume-banner').classList.add('hidden');
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. MEDIA SESSION API (ЭКРАН БЛОКИРОВКИ IPHONE И AIRPODS)
-    // -------------------------------------------------------------------------
-    function updateMediaSession(item) {
-      if (!('mediaSession' in navigator)) return;
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: item.title,
-          artist: item.source === 'local' ? 'Aura Glass • Офлайн' : 'Aura Glass • Поток',
-          album: 'Личная медиатека'
-        });
-
-        navigator.mediaSession.setActionHandler('play', () => mediaEl.play());
-        navigator.mediaSession.setActionHandler('pause', () => mediaEl.pause());
-        navigator.mediaSession.setActionHandler('previoustrack', playPrevious);
-        navigator.mediaSession.setActionHandler('nexttrack', playNext);
-        navigator.mediaSession.setActionHandler('seekbackward', () => skipSeconds(-10));
-        navigator.mediaSession.setActionHandler('seekforward', () => skipSeconds(10));
-        navigator.mediaSession.setActionHandler('seekto', (details) => {
-          if (details.seekTime != null && isFinite(mediaEl.duration)) {
-            mediaEl.currentTime = details.seekTime;
-          }
-        });
-      } catch (e) {
-        console.warn('MediaSession error:', e);
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 7. СОБЫТИЯ МЕДИАЭЛЕМЕНТА И ВИЗУАЛИЗАТОР
-    // -------------------------------------------------------------------------
-    const seekSlider = document.getElementById('seek-slider');
-    let isSeeking = false;
-
-    seekSlider.addEventListener('input', () => {
-      isSeeking = true;
-      if (isFinite(mediaEl.duration)) {
-        const previewTime = (seekSlider.value / 100) * mediaEl.duration;
-        document.getElementById('current-time-el').textContent = formatTime(previewTime);
-      }
-    });
-
-    seekSlider.addEventListener('change', () => {
-      if (isFinite(mediaEl.duration)) {
-        mediaEl.currentTime = (seekSlider.value / 100) * mediaEl.duration;
-      }
-      isSeeking = false;
-    });
-
-    mediaEl.addEventListener('play', () => updatePlayStateUI(true));
-    mediaEl.addEventListener('pause', () => {
-      updatePlayStateUI(false);
-      const current = getCurrentItem();
-      if (current) saveResumePosition(current.id, mediaEl.currentTime);
-    });
-
-    mediaEl.addEventListener('ended', () => {
-      const current = getCurrentItem();
-      if (current) saveResumePosition(current.id, 0);
-      if (state.repeat === 'one') {
-        mediaEl.currentTime = 0;
-        mediaEl.play();
-      } else if (state.gapless) {
-        playNext();
-      } else {
-        updatePlayStateUI(false);
-      }
-    });
-
-    mediaEl.addEventListener('timeupdate', () => {
-      const cur = mediaEl.currentTime || 0;
-      const dur = mediaEl.duration || 0;
-
-      // Проверка A-B повтора
-      if (state.abLoop.a !== null && state.abLoop.b !== null && cur >= state.abLoop.b) {
-        mediaEl.currentTime = state.abLoop.a;
-        return;
-      }
-
-      const current = getCurrentItem();
-      if (current && isFinite(dur) && dur > 0) {
-        const remaining = dur - cur;
-
-        // 1. Предзагрузка следующего файла в очереди за 6 секунд до окончания (Gapless)
-        if (state.gapless && remaining <= 6.5 && remaining > 0.3) {
-          preloadNextInQueue();
-        }
-
-        // 2. Плавный Crossfade аудио на выходе перед переключением
-        if (state.gapless && state.crossfadeSec > 0 && current.kind === 'audio' && !state.sleepTimer.endTime) {
-          if (remaining <= state.crossfadeSec && remaining > 0.15 && getNextQueueItem()) {
-            mediaEl.volume = Math.max(0.05, remaining / state.crossfadeSec);
-          }
-        }
-
-        // 3. Обработка окна заставки и титров (ручная кнопка + автопропуск)
-        const cfg = getEffectiveSkipConfig(current);
-        let inSkipZone = false;
-        if (cfg.mode === 'window' && cfg.windowToSec > cfg.windowFromSec) {
-          inSkipZone = cur >= cfg.windowFromSec && cur < cfg.windowToSec - 0.5;
-          if (inSkipZone && state.introSkip.enabled && state.skipRuntime.introSkippedForId !== current.id) {
-            state.skipRuntime.introSkippedForId = current.id;
-            mediaEl.currentTime = Math.min(dur - 1, cfg.windowToSec);
-            updateManualSkipButtons(false);
-            showToast(`Заставка пропущена (${formatTime(cfg.windowFromSec)} → ${formatTime(cfg.windowToSec)})`);
-            return;
-          }
-        } else if (cfg.mode === 'offset' && cfg.startSec > 0) {
-          inSkipZone = cur < cfg.startSec - 0.5;
-          if (inSkipZone && state.introSkip.enabled && state.skipRuntime.introSkippedForId !== current.id) {
-            state.skipRuntime.introSkippedForId = current.id;
-            mediaEl.currentTime = Math.min(dur - 1, cfg.startSec);
-            updateManualSkipButtons(false);
-            showToast(`Вступление пропущено (+${cfg.startSec}с)`);
-            return;
-          }
-        }
-
-        // Показываем кнопку «Пропустить заставку ⏭», если мы внутри заданного интервала (даже при выключенном автопропуске)
-        updateManualSkipButtons(inSkipZone);
-
-        // 4. Автопропуск конечных титров (переход к следующей серии за outroSec секунд до конца)
-        if (state.introSkip.enabled && cfg.outroSec > 0 && dur > cfg.outroSec + 15) {
-          if (remaining <= cfg.outroSec && remaining > 1.0 && state.skipRuntime.outroTriggeredForId !== current.id) {
-            state.skipRuntime.outroTriggeredForId = current.id;
-            if (state.gapless && getNextQueueItem()) {
-              showToast('Титры пропущены • Следующая серия ⏭');
-              playNext();
-              return;
-            }
-          }
-        }
-
-        // 5. Умный детектор чёрного кадра и тишины
-        checkSmartBlackAndSilence(current, cur, dur);
-      }
-
-      if (!isSeeking && isFinite(dur) && dur > 0) {
-        seekSlider.value = (cur / dur) * 100;
-        document.getElementById('current-time-el').textContent = formatTime(cur);
-        document.getElementById('duration-el').textContent = formatTime(dur);
-      }
-
-      // Периодическое сохранение позиции каждые ~5 сек
-      if (Math.floor(cur) % 5 === 0 && current) {
-        saveResumePosition(current.id, cur);
-      }
-    });
-
-    mediaEl.addEventListener('timeupdate', () => {
-      const cur = mediaEl.currentTime || 0;
-      const dur = mediaEl.duration || 0;
-
-      // Проверка A-B повтора
-      if (state.abLoop.a !== null && state.abLoop.b !== null && cur >= state.abLoop.b) {
-        mediaEl.currentTime = state.abLoop.a;
-        return;
-      }
-
-      if (!isSeeking && isFinite(dur) && dur > 0) {
-        seekSlider.value = (cur / dur) * 100;
-        document.getElementById('current-time-el').textContent = formatTime(cur);
-        document.getElementById('duration-el').textContent = formatTime(dur);
-      }
-
-      // Периодическое сохранение позиции каждые ~5 сек
-      if (Math.floor(cur) % 5 === 0) {
-        const current = getCurrentItem();
-        if (current) saveResumePosition(current.id, cur);
-      }
-    });
-
-    mediaEl.addEventListener('error', () => {
-      showToast('Формат не поддерживается Safari или поток недоступен');
-      updatePlayStateUI(false);
-    });
-
-    function updatePlayStateUI(isPlaying) {
-      document.body.classList.toggle('is-playing', isPlaying);
-      document.getElementById('play-icon').classList.toggle('hidden', isPlaying);
-      document.getElementById('pause-icon').classList.toggle('hidden', !isPlaying);
-      document.getElementById('mini-play-icon').classList.toggle('hidden', isPlaying);
-      document.getElementById('mini-pause-icon').classList.toggle('hidden', !isPlaying);
-      document.getElementById('header-status').textContent = isPlaying ? 'Воспроизведение' : 'На паузе';
-    }
-
-    // Визуализатор частот на Canvas
-    function startVisualizerLoop() {
-      const canvas = document.getElementById('visualizer-canvas');
-      const ctx = canvas.getContext('2d');
-      const barsCount = 28;
-      const dataArray = new Uint8Array(32);
-
-      function renderFrame() {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          if (canvas.width !== Math.floor(rect.width * devicePixelRatio)) {
-            canvas.width = Math.floor(rect.width * devicePixelRatio);
-            canvas.height = Math.floor(rect.height * devicePixelRatio);
-          }
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-          const isPlaying = !mediaEl.paused;
-          if (analyserNode && webAudioConnected && isPlaying) {
-            analyserNode.getByteFrequencyData(dataArray);
-          }
-
-          const gap = 4 * devicePixelRatio;
-          const totalGap = gap * (barsCount - 1);
-          const barWidth = Math.max(2, (canvas.width - totalGap) / barsCount);
-          const now = performance.now() / 240;
-
-          for (let i = 0; i < barsCount; i++) {
-            let norm = 0.08;
-            if (isPlaying) {
-              if (analyserNode && webAudioConnected) {
-                norm = Math.max(0.1, (dataArray[i % dataArray.length] || 0) / 255);
-              } else {
-                // Мягкая процедурная волна для потоков без CORS
-                norm = 0.18 + 0.55 * Math.abs(Math.sin(now + i * 0.45) * Math.cos(now * 0.7 - i * 0.2));
-              }
-            }
-            const barHeight = Math.max(4 * devicePixelRatio, norm * (canvas.height * 0.85));
-            const x = i * (barWidth + gap);
-            const y = canvas.height - barHeight;
-
-            const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
-            grad.addColorStop(0, 'rgba(56, 189, 248, 0.9)');
-            grad.addColorStop(1, 'rgba(129, 140, 248, 0.35)');
-            ctx.fillStyle = grad;
-
-            ctx.beginPath();
-            ctx.roundRect(x, y, barWidth, barHeight, 4 * devicePixelRatio);
-            ctx.fill();
-          }
-        }
-        requestAnimationFrame(renderFrame);
-      }
-      requestAnimationFrame(renderFrame);
-    }
-
-    // -------------------------------------------------------------------------
-    // 8. ИНСТРУМЕНТЫ: СКОРОСТЬ, ЭКВАЛАЙЗЕР, ТАЙМЕР СНА, A-B ПОВТОР
-    // -------------------------------------------------------------------------
-    function setPlaybackSpeed(val) {
-      const rate = parseFloat(val);
-      state.playbackRate = rate;
-      mediaEl.playbackRate = rate;
-      document.getElementById('speed-slider').value = rate;
-      document.getElementById('speed-value-label').textContent = rate.toFixed(2) + 'x';
-
-      const badge = document.getElementById('speed-badge');
-      badge.textContent = rate.toFixed(2).replace(/\.00$/, '.0') + 'x';
-      badge.classList.toggle('hidden', rate === 1.0);
-    }
-
-    function initEqualizerUI() {
-      const grid = document.getElementById('eq-sliders-grid');
-      const labels = ['60 Гц', '230 Гц', '910 Гц', '3.6 кГц', '14 кГц'];
-      grid.innerHTML = labels.map((lbl, idx) => `
-        <div class="bg-white/5 rounded-2xl p-2.5 border border-white/10 flex flex-col items-center gap-2">
-          <span id="eq-val-${idx}" class="text-[10px] font-semibold text-sky-300 tabular-nums">${state.eqGains[idx] > 0 ? '+' : ''}${state.eqGains[idx]} дБ</span>
-          <input type="range" min="-12" max="12" step="1" value="${state.eqGains[idx]}"
-            oninput="updateEqBand(${idx}, this.value)"
-            class="glass-slider" style="writing-mode: vertical-lr; direction: rtl; width: 6px; height: 84px;" />
-          <span class="text-[10px] text-slate-400">${lbl}</span>
-        </div>
-      `).join('');
-    }
-
-    function updateEqBand(index, dbVal) {
-      const val = parseFloat(dbVal);
-      state.eqGains[index] = val;
-      document.getElementById(`eq-val-${index}`).textContent = `${val > 0 ? '+' : ''}${val} дБ`;
-      if (eqFilters[index]) {
-        eqFilters[index].gain.value = val;
-      }
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        autoResume: state.autoResume,
-        eqGains: state.eqGains
-      }));
-    }
-
-    function applyEqPreset(preset) {
-      const presets = {
-        flat: [0, 0, 0, 0, 0],
-        bass: [7, 4, 0, 1, 2],
-        vocal: [-3, 1, 5, 4, 1],
-        club: [5, 2, -1, 3, 6]
-      };
-      const gains = presets[preset] || presets.flat;
-      gains.forEach((g, idx) => {
-        state.eqGains[idx] = g;
-        if (eqFilters[idx]) eqFilters[idx].gain.value = g;
-      });
-      initEqualizerUI();
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        autoResume: state.autoResume,
-        eqGains: state.eqGains
-      }));
-      showToast('Пресет эквалайзера применён');
-    }
-
-    function setSleepTimer(minutes) {
-      if (state.sleepTimer.intervalId) {
-        clearInterval(state.sleepTimer.intervalId);
-        state.sleepTimer.intervalId = null;
-      }
-      mediaEl.volume = 1.0;
-
-      const badge = document.getElementById('sleep-badge');
-      const display = document.getElementById('sleep-timer-display');
-
-      if (!minutes) {
-        state.sleepTimer.endTime = null;
-        badge.classList.add('hidden');
-        display.textContent = 'Выкл';
-        showToast('Таймер сна отключён');
-        return;
-      }
-
-      state.sleepTimer.endTime = Date.now() + minutes * 60 * 1000;
-      badge.classList.remove('hidden');
-      showToast(`Таймер сна: ${minutes} мин`);
-
-      state.sleepTimer.intervalId = setInterval(() => {
-        const remainingMs = state.sleepTimer.endTime - Date.now();
-        if (remainingMs <= 0) {
-          mediaEl.pause();
-          mediaEl.volume = 1.0;
-          setSleepTimer(0);
-          showToast('Таймер сна завершил воспроизведение');
-          return;
-        }
-        // Плавное затухание звука в последние 10 секунд
-        if (remainingMs < 10000) {
-          mediaEl.volume = Math.max(0.05, remainingMs / 10000);
-        }
-        const formatted = formatTime(Math.ceil(remainingMs / 1000));
-        display.textContent = formatted;
-        document.getElementById('sleep-badge-text').textContent = formatted;
-      }, 500);
-    }
-
-    function setPointA() {
-      if (!mediaEl.src) return;
-      state.abLoop.a = mediaEl.currentTime;
-      updateABStatus();
-      showToast(`Точка A: ${formatTime(state.abLoop.a)}`);
-    }
-
-    function setPointB() {
-      if (!mediaEl.src || state.abLoop.a === null) {
-        showToast('Сначала задайте Точку A');
-        return;
-      }
-      if (mediaEl.currentTime <= state.abLoop.a + 0.5) {
-        showToast('Точка B должна быть позже Точки A');
-        return;
-      }
-      state.abLoop.b = mediaEl.currentTime;
-      updateABStatus();
-      showToast(`Цикл A–B активен`);
-    }
-
-    function clearABLoop(silent = false) {
-      state.abLoop = { a: null, b: null };
-      updateABStatus();
-      if (!silent) showToast('A–B повтор сброшен');
-    }
-
-    function updateABStatus() {
-      const statusEl = document.getElementById('ab-status-text');
-      const badgeEl = document.getElementById('ab-loop-indicator');
-      if (state.abLoop.a !== null && state.abLoop.b !== null) {
-        const txt = `${formatTime(state.abLoop.a)} – ${formatTime(state.abLoop.b)}`;
-        statusEl.textContent = txt;
-        badgeEl.textContent = `A–B: ${txt}`;
-        badgeEl.classList.remove('hidden');
-      } else if (state.abLoop.a !== null) {
-        statusEl.textContent = `A: ${formatTime(state.abLoop.a)}`;
-        badgeEl.classList.add('hidden');
-      } else {
-        statusEl.textContent = 'Не задан';
-        badgeEl.classList.add('hidden');
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 9. РЕНДЕР МЕДИАТЕКИ, ПЛЕЙЛИСТОВ И ОЧЕРЕДИ
-    // -------------------------------------------------------------------------
-    function setLibraryFilter(filter) {
-      state.filter = filter;
-      document.querySelectorAll('.filter-chip').forEach(btn => {
-        const active = btn.dataset.filter === filter;
-        btn.classList.toggle('bg-white/20', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('bg-white/5', !active);
-        btn.classList.toggle('text-slate-300', !active);
-      });
-      renderLibrary();
-    }
-
-    function renderLibrary() {
-      const listEl = document.getElementById('library-list');
-      const query = (document.getElementById('library-search').value || '').toLowerCase().trim();
-      const currentItem = getCurrentItem();
-
-      const filtered = state.items.filter(item => {
-        if (state.filter === 'audio' && item.kind !== 'audio') return false;
-        if (state.filter === 'video' && item.kind !== 'video') return false;
-        if (state.filter === 'stream' && item.source !== 'stream') return false;
-        if (state.filter === 'fav' && !item.favorite) return false;
-        if (query && !item.title.toLowerCase().includes(query) && !item.subtitle.toLowerCase().includes(query)) return false;
-        return true;
+        state.queue.push(id);
+        document.getElementById("urlTitleInput").value = "";
+        document.getElementById("urlSrcInput").value = "";
+        urlModal.classList.remove("open");
+        saveMeta();
+        renderLibrary();
+        renderQueue();
+        if (!state.currentId) playItem(id, false);
       });
 
-      if (!filtered.length) {
-        listEl.innerHTML = `
-          <div class="liquid-glass rounded-3xl p-8 text-center space-y-2">
-            <div class="text-sm font-semibold text-slate-200">Ничего не найдено</div>
-            <p class="text-xs text-slate-400">Загрузите файлы с iPhone или добавьте сетевую ссылку</p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(item => {
-        const isCurrent = currentItem && currentItem.id === item.id;
-        return `
-          <div onclick="playItemById('${item.id}')" class="liquid-glass rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition ${isCurrent ? 'border-sky-400/50 bg-sky-500/10' : ''}">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <div class="w-10 h-10 rounded-xl ${item.kind === 'video' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-sky-500/20 text-sky-300'} border border-white/15 flex items-center justify-center shrink-0">
-                ${item.kind === 'video'
-                  ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>'
-                  : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>'
-                }
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="text-sm font-semibold ${isCurrent ? 'text-sky-300' : 'text-white'} truncate">${escapeHtml(item.title)}</div>
-                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(item.subtitle)}</div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-              <button onclick="playNextInQueue('${item.id}')" title="Включить следующим" aria-label="Включить следующим" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-sky-500/20 text-[10px] font-semibold text-sky-300">
-                След.
-              </button>
-              <button onclick="toggleFavoriteById('${item.id}')" aria-label="Избранное" class="w-8 h-8 rounded-full flex items-center justify-center ${item.favorite ? 'text-rose-400' : 'text-slate-400'}">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="${item.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-              </button>
-              <button onclick="deleteItem('${item.id}', event)" aria-label="Удалить" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-300">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function createPlaylist() {
-      const input = document.getElementById('new-playlist-name');
-      const name = input.value.trim();
-      if (!name) {
-        showToast('Введите название плейлиста');
-        return;
-      }
-      state.playlists.unshift({
-        id: 'pl_' + Date.now(),
-        name,
-        itemIds: []
+      // Очередь
+      document.getElementById("fillQueueBtn").addEventListener("click", () => {
+        state.queue = state.items.map((x) => x.id);
+        saveMeta();
+        renderQueue();
       });
-      input.value = '';
-      persistMetadata();
-      renderPlaylists();
-      showToast(`Плейлист «${name}» создан`);
-    }
+      document.getElementById("clearQueueBtn").addEventListener("click", () => {
+        state.queue = [];
+        saveMeta();
+        renderQueue();
+      });
+      document.getElementById("crossfadeRange").addEventListener("input", (e) => {
+        state.settings.crossfade = Number(e.target.value);
+        document.getElementById("crossfadeVal").textContent = String(state.settings.crossfade);
+        saveMeta();
+      });
 
-    function playPlaylist(plId) {
-      const pl = state.playlists.find(p => p.id === plId);
-      if (!pl || !pl.itemIds.length) {
-        showToast('Плейлист пока пуст');
-        return;
-      }
-      state.queue = [...pl.itemIds];
-      playItemById(state.queue[0]);
-      switchTab('player');
-    }
+      // Скип заставок
+      document.getElementById("markStartBtn").addEventListener("click", () => {
+        document.getElementById("introStartSec").value = String(Math.floor(getMediaEl().currentTime || 0));
+      });
+      document.getElementById("markEndBtn").addEventListener("click", () => {
+        document.getElementById("introEndSec").value = String(Math.floor(getMediaEl().currentTime || 0));
+      });
+      document.getElementById("saveSkipBtn").addEventListener("click", () => {
+        state.skip.autoSkip = document.getElementById("autoSkipEnabled").checked;
+        state.skip.autoNextOutro = document.getElementById("autoNextOutroEnabled").checked;
+        state.skip.introStart = Math.max(0, Number(document.getElementById("introStartSec").value || 0));
+        state.skip.introEnd = Math.max(0, Number(document.getElementById("introEndSec").value || 0));
+        state.skip.outroLead = Math.max(0, Number(document.getElementById("outroLeadSec").value || 0));
+        saveMeta();
+        syncUIInputs();
+        setStatus("Правила пропуска сохранены.");
+      });
 
-    function deletePlaylist(plId, event) {
-      event.stopPropagation();
-      state.playlists = state.playlists.filter(p => p.id !== plId);
-      persistMetadata();
-      renderPlaylists();
-      showToast('Плейлист удалён');
-    }
+      // Настройки
+      document.getElementById("speedSelect").addEventListener("change", (e) => {
+        state.settings.speed = Number(e.target.value);
+        getMediaEl().playbackRate = state.settings.speed;
+        saveMeta();
+      });
+      document.getElementById("rememberPosCheck").addEventListener("change", (e) => {
+        state.settings.rememberPos = e.target.checked;
+        saveMeta();
+      });
+      document.getElementById("continuousCheck").addEventListener("change", (e) => {
+        state.settings.continuous = e.target.checked;
+        saveMeta();
+      });
 
-    function renderPlaylists() {
-      const container = document.getElementById('playlists-container');
-      document.getElementById('playlists-count').textContent = state.playlists.length;
-
-      if (!state.playlists.length) {
-        container.innerHTML = `<div class="liquid-glass rounded-2xl p-4 text-xs text-slate-400 text-center">Создайте плейлист, чтобы группировать треки или видео</div>`;
-        return;
-      }
-
-      container.innerHTML = state.playlists.map(pl => `
-        <div onclick="playPlaylist('${pl.id}')" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
-          <div>
-            <div class="text-sm font-semibold text-white">${escapeHtml(pl.name)}</div>
-            <div class="text-xs text-slate-400">${pl.itemIds.length} элементов • Нажмите для запуска</div>
-          </div>
-          <button onclick="deletePlaylist('${pl.id}', event)" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-rose-300">✕</button>
-        </div>
-      `).join('');
-    }
-
-    function openAddToPlaylistModal() {
-      const current = getCurrentItem();
-      if (!current) {
-        showToast('Сначала выберите трек или видео');
-        return;
-      }
-      const list = document.getElementById('playlist-picker-list');
-      if (!state.playlists.length) {
-        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Сначала создайте плейлист во вкладке «Плейлисты»</p>`;
-      } else {
-        list.innerHTML = state.playlists.map(pl => {
-          const exists = pl.itemIds.includes(current.id);
-          return `
-            <button onclick="toggleItemInPlaylist('${pl.id}', '${current.id}')" class="w-full liquid-btn rounded-2xl p-3 flex items-center justify-between text-left">
-              <span class="text-sm font-medium text-white">${escapeHtml(pl.name)}</span>
-              <span class="text-xs ${exists ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">${exists ? 'Добавлено ✓' : '+ Добавить'}</span>
-            </button>
-          `;
-        }).join('');
-      }
-      toggleModal('playlist-picker-modal', true);
-    }
-
-    function toggleItemInPlaylist(plId, itemId) {
-      const pl = state.playlists.find(p => p.id === plId);
-      if (!pl) return;
-      if (pl.itemIds.includes(itemId)) {
-        pl.itemIds = pl.itemIds.filter(id => id !== itemId);
-      } else {
-        pl.itemIds.push(itemId);
-      }
-      persistMetadata();
-      renderPlaylists();
-      openAddToPlaylistModal();
-    }
-
-    function renderQueue() {
-      const container = document.getElementById('queue-container');
-      document.getElementById('queue-count').textContent = `${state.queue.length}`;
-      const current = getCurrentItem();
-
-      if (!state.queue.length) {
-        container.innerHTML = `<div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-xs text-slate-400 text-center">Очередь пуста. Нажмите «Из базы» или «След.» у любого трека.</div>`;
-        return;
-      }
-
-      container.innerHTML = state.queue.map((id, idx) => {
-        const item = state.items.find(i => i.id === id);
-        if (!item) return '';
-        const isCurrent = current && current.id === id;
-        return `
-          <div data-queue-idx="${idx}" draggable="true"
-            ondragstart="onQueueDragStart(event, ${idx})"
-            ondragover="onQueueDragOver(event)"
-            ondrop="onQueueDrop(event, ${idx})"
-            onclick="playItemById('${id}')"
-            class="queue-row bg-white/5 border ${isCurrent ? 'border-sky-400/55 bg-sky-500/12' : 'border-white/10'} rounded-2xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-              <!-- Ручка перетаскивания (Touch + Desktop) -->
-              <div ontouchstart="onQueueTouchStart(event, ${idx})" ontouchmove="onQueueTouchMove(event)" ontouchend="onQueueTouchEnd(event)" onclick="event.stopPropagation()"
-                class="w-7 h-8 flex items-center justify-center text-slate-400 touch-none cursor-grab active:cursor-grabbing shrink-0" title="Перетащить">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
-              </div>
-              <span class="text-[11px] font-semibold text-slate-400 w-4 tabular-nums shrink-0">${idx + 1}</span>
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-semibold ${isCurrent ? 'text-sky-300' : 'text-white'} truncate">${escapeHtml(item.title)}</div>
-                <div class="text-[10px] text-slate-400 truncate">${item.kind === 'video' ? 'Видео' : 'Аудио'} • ${item.source === 'local' ? 'Офлайн' : 'URL'}</div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-              <button onclick="moveQueueItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} aria-label="Выше" class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-slate-300 disabled:opacity-25">↑</button>
-              <button onclick="moveQueueItem(${idx}, 1)" ${idx === state.queue.length - 1 ? 'disabled' : ''} aria-label="Ниже" class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-slate-300 disabled:opacity-25">↓</button>
-              <button onclick="removeFromQueue(${idx})" aria-label="Убрать из очереди" class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-slate-400 hover:text-rose-300">✕</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // Управление порядком в очереди (стрелки, Drag & Drop, Touch Drag, «Включить следующим»)
-    function moveQueueItem(fromIdx, delta) {
-      const toIdx = fromIdx + delta;
-      if (toIdx < 0 || toIdx >= state.queue.length) return;
-      reorderQueue(fromIdx, toIdx);
-    }
-
-    function reorderQueue(fromIdx, toIdx) {
-      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.queue.length || toIdx >= state.queue.length) return;
-      const currentItem = getCurrentItem();
-      const [movedId] = state.queue.splice(fromIdx, 1);
-      state.queue.splice(toIdx, 0, movedId);
-
-      if (currentItem) {
-        state.currentIndex = state.queue.indexOf(currentItem.id);
-      }
-      clearPreloadCache();
-      renderQueue();
-    }
-
-    function removeFromQueue(idx) {
-      const currentItem = getCurrentItem();
-      state.queue.splice(idx, 1);
-      if (currentItem) {
-        state.currentIndex = state.queue.indexOf(currentItem.id);
-      }
-      clearPreloadCache();
-      renderQueue();
-    }
-
-    function clearQueue() {
-      state.queue = [];
-      state.currentIndex = -1;
-      clearPreloadCache();
-      renderQueue();
-      showToast('Очередь очищена');
-    }
-
-    function fillQueueFromLibrary() {
-      state.queue = state.items.map(i => i.id);
-      const currentItem = getCurrentItem();
-      state.currentIndex = currentItem ? state.queue.indexOf(currentItem.id) : (state.queue.length ? 0 : -1);
-      clearPreloadCache();
-      renderQueue();
-      showToast(`В очередь добавлено: ${state.queue.length}`);
-    }
-
-    function playNextInQueue(itemId) {
-      const existingIdx = state.queue.indexOf(itemId);
-      if (existingIdx !== -1) {
-        state.queue.splice(existingIdx, 1);
-        const cur = getCurrentItem();
-        if (cur) state.currentIndex = state.queue.indexOf(cur.id);
-      }
-      const insertPos = state.currentIndex >= 0 ? state.currentIndex + 1 : 0;
-      state.queue.splice(insertPos, 0, itemId);
-      clearPreloadCache();
-      renderQueue();
-      showToast('Будет воспроизведено следующим');
-    }
-
-    // Desktop Drag & Drop
-    let draggedQueueIdx = null;
-    function onQueueDragStart(e, idx) {
-      draggedQueueIdx = idx;
-      e.dataTransfer.effectAllowed = 'move';
-    }
-    function onQueueDragOver(e) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-    }
-    function onQueueDrop(e, targetIdx) {
-      e.preventDefault();
-      if (draggedQueueIdx !== null && draggedQueueIdx !== targetIdx) {
-        reorderQueue(draggedQueueIdx, targetIdx);
-      }
-      draggedQueueIdx = null;
-    }
-
-    // Touch Drag & Drop для iPhone
-    let touchDragIdx = null;
-    let touchTargetIdx = null;
-    function onQueueTouchStart(e, idx) {
-      touchDragIdx = idx;
-      touchTargetIdx = idx;
-      const row = e.target.closest('.queue-row');
-      if (row) row.classList.add('scale-[1.02]', 'bg-sky-500/20');
-    }
-    function onQueueTouchMove(e) {
-      if (touchDragIdx === null) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-      const rowUnder = elUnder ? elUnder.closest('.queue-row') : null;
-      if (rowUnder && rowUnder.dataset.queueIdx !== undefined) {
-        touchTargetIdx = parseInt(rowUnder.dataset.queueIdx, 10);
-      }
-    }
-    function onQueueTouchEnd() {
-      if (touchDragIdx !== null && touchTargetIdx !== null && touchDragIdx !== touchTargetIdx) {
-        reorderQueue(touchDragIdx, touchTargetIdx);
-      }
-      touchDragIdx = null;
-      touchTargetIdx = null;
-      renderQueue();
-    }
-
-      container.innerHTML = state.queue.map((id, idx) => {
-        const item = state.items.find(i => i.id === id);
-        if (!item) return '';
-        const isCurrent = current && current.id === id;
-        return `
-          <div onclick="playItemById('${id}')" class="liquid-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer ${isCurrent ? 'border-sky-400/50 bg-sky-500/10' : ''}">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xs font-semibold text-slate-400 w-5 tabular-nums">${idx + 1}</span>
-              <span class="text-xs font-medium ${isCurrent ? 'text-sky-300' : 'text-white'} truncate">${escapeHtml(item.title)}</span>
-            </div>
-            <span class="text-[10px] text-slate-400 shrink-0">${item.kind === 'video' ? 'Видео' : 'Аудио'}</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // -------------------------------------------------------------------------
-    // 10. ИЗБРАННОЕ, БЭКАП JSON И ОЧИСТКА БАЗЫ
-    // -------------------------------------------------------------------------
-    function toggleFavoriteById(id) {
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      item.favorite = !item.favorite;
-      persistMetadata();
-      renderLibrary();
-      const cur = getCurrentItem();
-      if (cur && cur.id === id) updateFavoriteButtonUI(item);
-    }
-
-    function toggleFavoriteCurrent() {
-      const cur = getCurrentItem();
-      if (!cur) return;
-      toggleFavoriteById(cur.id);
-      showToast(cur.favorite ? 'Добавлено в избранное' : 'Убрано из избранного');
-    }
-
-    function updateFavoriteButtonUI(item) {
-      const btn = document.getElementById('fav-current-btn');
-      const icon = document.getElementById('fav-icon');
-      btn.classList.toggle('text-rose-400', !!item.favorite);
-      btn.classList.toggle('text-slate-300', !item.favorite);
-      icon.setAttribute('fill', item.favorite ? 'currentColor' : 'none');
-    }
-
-    function exportBackupJSON() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        streams: state.items.filter(i => i.source === 'stream'),
-        playlists: state.playlists
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `aura-glass-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('JSON-бэкап ссылок и плейлистов скачан');
-    }
-
-    function importBackupJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (Array.isArray(data.streams)) {
-            const existingIds = new Set(state.items.map(i => i.id));
-            data.streams.forEach(s => {
-              if (!existingIds.has(s.id)) state.items.push(s);
-            });
-          }
-          if (Array.isArray(data.playlists)) {
-            state.playlists = [...data.playlists, ...state.playlists];
-          }
-          state.queue = state.items.map(i => i.id);
-          persistMetadata();
-          renderLibrary();
-          renderPlaylists();
-          renderQueue();
-          showToast('Резервная копия успешно восстановлена');
-        } catch (err) {
-          showToast('Ошибка чтения JSON файла');
+      // Старт
+      loadMeta();
+      initDB().then((database) => {
+        db = database;
+        syncUIInputs();
+        renderLibrary();
+        renderQueue();
+        if (state.currentId && state.items.some((x) => x.id === state.currentId)) {
+          playItem(state.currentId, false);
         }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function confirmClearOfflineDB() {
-      toggleModal('confirm-clear-modal', true);
-    }
-
-    async function executeClearOfflineDB() {
-      toggleModal('confirm-clear-modal', false);
-      mediaEl.pause();
-      mediaEl.removeAttribute('src');
-
-      if (db) {
-        const tx = db.transaction([STORE_FILES], 'readwrite');
-        tx.objectStore(STORE_FILES).clear();
-      }
-      state.items = state.items.filter(i => i.source === 'stream');
-      state.queue = state.items.map(i => i.id);
-      state.currentIndex = -1;
-      persistMetadata();
-      renderLibrary();
-      renderQueue();
-      showToast('Локальное хранилище IndexedDB очищено');
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. НАВИГАЦИЯ И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-    // -------------------------------------------------------------------------
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-
-      document.querySelectorAll('.nav-item').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-
-      // Мини-плеер виден на всех вкладках, кроме самой вкладки «Плеер»
-      const miniPlayer = document.getElementById('mini-player-bar');
-      miniPlayer.classList.toggle('hidden', tabName === 'player');
-      document.getElementById('tab-viewport').scrollTop = 0;
-    }
-
-    function toggleModal(id, show) {
-      document.getElementById(id).classList.toggle('hidden', !show);
-    }
-
-    function getCurrentItem() {
-      if (state.currentIndex < 0 || state.currentIndex >= state.queue.length) return null;
-      return state.items.find(i => i.id === state.queue[state.currentIndex]) || null;
-    }
-
-    function formatTime(sec) {
-      if (!isFinite(sec) || sec < 0) return '0:00';
-      const total = Math.floor(sec);
-      const h = Math.floor(total / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      if (h > 0) {
-        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-      }
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
-    function formatBytes(bytes) {
-      if (!bytes) return '0 Б';
-      const units = ['Б', 'КБ', 'МБ', 'ГБ'];
-      let i = 0;
-      let val = bytes;
-      while (val >= 1024 && i < units.length - 1) {
-        val /= 1024;
-        i++;
-      }
-      return `${val.toFixed(1)} ${units[i]}`;
-    }
-
-    
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    let toastTimer = null;
-    function showToast(message) {
-      const box = document.getElementById('toast-box');
-      const msg = document.getElementById('toast-msg');
-      msg.textContent = message;
-      box.classList.remove('opacity-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2600);
-    }
-
-    // Инициализация при загрузке
-    window.addEventListener('DOMContentLoaded', async () => {
-      setupDynamicPWA();
-      await initIndexedDB();
-      loadMetadata();
-      initEqualizerUI();
-      renderLibrary();
-      renderPlaylists();
-      renderQueue();
-      updateStorageStats();
-      startVisualizerLoop();
-    });
+    })();
   </script>
 </body>
 </html>
